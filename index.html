@@ -771,6 +771,9 @@
         <button type="button" class="nav-tab" data-tab="interventions" onclick="switchSection('interventions')">
           Interventions (<span id="count-int">0</span>)
         </button>
+        <button type="button" class="nav-tab" data-tab="handover" onclick="switchSection('handover')">
+          Passation (<span id="count-ho">0</span>)
+        </button>
         <button type="button" class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
           Stock (<span id="count-stk">0</span>)
         </button>
@@ -811,8 +814,8 @@
             <button type="button" class="btn btn-light" onclick="switchSection('storage')">
               💾 Sauvegarde &amp; Fond
             </button>
-            <button type="button" class="btn btn-save" onclick="shareHandoverWhatsApp()">
-              📲 Passation WhatsApp
+            <button type="button" class="btn btn-save" onclick="switchSection('handover')">
+              📋 Passation d'équipe
             </button>
           </div>
         </div>
@@ -938,6 +941,25 @@
         </div>
       </section>
 
+      <section id="sec-handover" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <h2 style="font-size:18px;font-weight:900;">Passation d'équipe</h2>
+              <p style="font-size:12px;color:var(--text-secondary);">Postes 7h–15h, 10h–18h, 15h–23h, 18h–02h. La fiche reprend les points non terminés de la passation précédente, les pannes et les interventions en cours.</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openHandoverModal()">+ Nouvelle passation</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Points en suspens (dernière passation)</h3>
+          <div id="handover-open-box"></div>
+        </div>
+
+        <div id="handover-list" class="grid-2"></div>
+      </section>
+
       <!-- ===================================================================
            ONGLET 5 : STOCKAGE TÉLÉPHONE, DIAGNOSTIC & FOND D'ÉCRAN
            =================================================================== -->
@@ -1025,9 +1047,9 @@
       <span>📦</span>
       <span>Stock</span>
     </button>
-    <button type="button" class="mq-btn" onclick="manualSaveNow()">
-      <span>💾</span>
-      <span>Sauver</span>
+    <button type="button" class="mq-btn" onclick="switchSection('handover')">
+      <span>📋</span>
+      <span>Passation</span>
     </button>
   </div>
 
@@ -1214,7 +1236,7 @@
           </div>
           <div class="field-group">
             <label class="field-label" for="int-tech">Technicien</label>
-            <input type="text" id="int-tech" class="input" placeholder="Nom du technicien" />
+            <input type="text" id="int-tech" class="input" list="team-list" placeholder="Nom du technicien" />
           </div>
         </div>
 
@@ -1335,7 +1357,7 @@
         <div class="grid-2">
           <div class="field-group">
             <label class="field-label" for="mv-tech">Technicien</label>
-            <input type="text" id="mv-tech" class="input" placeholder="Nom" />
+            <input type="text" id="mv-tech" class="input" list="team-list" placeholder="Nom" />
           </div>
           <div class="field-group">
             <label class="field-label" for="mv-note">Intervention / motif</label>
@@ -1395,6 +1417,110 @@
     </div>
   </div>
 
+  <!-- MODALE PASSATION -->
+  <div id="modal-handover" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ho-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="ho-modal-title" class="modal-title">Nouvelle passation</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-handover')">✕</button>
+      </div>
+      <form id="form-handover" class="modal-body" onsubmit="saveHandover(event)">
+        <input type="hidden" id="ho-edit-id" />
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="ho-date">Date</label>
+            <input type="date" id="ho-date" class="input" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ho-from">Poste sortant</label>
+            <select id="ho-from" class="select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ho-to">Poste entrant</label>
+            <select id="ho-to" class="select"></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="ho-author">Rédigé par *</label>
+            <input type="text" id="ho-author" class="input" list="team-list" required placeholder="Nom" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ho-receiver">Pour (équipe entrante)</label>
+            <input type="text" id="ho-receiver" class="input" list="team-list" placeholder="Ex: Ahmed" />
+          </div>
+        </div>
+
+        <h4 style="font-size:13px;font-weight:800;margin:6px 0 8px;">Pannes et points en suspens</h4>
+        <div id="ho-items"></div>
+        <button type="button" class="btn btn-light btn-sm" onclick="addHandoverItem()">+ Ajouter un point</button>
+
+        <details style="margin-top:14px;">
+          <summary style="font-size:13px;font-weight:800;cursor:pointer;">🎤 Soirée &amp; sonorisation</summary>
+          <div style="margin-top:10px;">
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ho-event-name">Événement</label>
+                <input type="text" id="ho-event-name" class="input" placeholder="Ex: Mariage salle principale" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ho-event-time">Horaire</label>
+                <input type="text" id="ho-event-time" class="input" placeholder="Ex: 20h–01h" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="ho-event-needs">Besoins sono / matériel</label>
+              <textarea id="ho-event-needs" class="textarea" placeholder="Micros, enceintes, DJ, éclairage…"></textarea>
+            </div>
+            <div class="field-label">Contrôle sono</div>
+            <div id="ho-sono"></div>
+          </div>
+        </details>
+
+        <div class="field-group" style="margin-top:14px;">
+          <label class="field-label" for="ho-notes">Consignes pour l'équipe suivante</label>
+          <textarea id="ho-notes" class="textarea"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ho-safety">Risques et sécurité</label>
+          <textarea id="ho-safety" class="textarea" placeholder="Zone interdite, équipement consigné…"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ho-return">Retour du poste (à remplir en fin de poste)</label>
+          <textarea id="ho-return" class="textarea" placeholder="Incidents, ce qui a été fait, matériel à vérifier…"></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-handover')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer la passation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE PRISE EN CHARGE -->
+  <div id="modal-ack" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ack-modal-title">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="ack-modal-title" class="modal-title">Prise en charge</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-ack')">✕</button>
+      </div>
+      <form class="modal-body" onsubmit="confirmAck(event)">
+        <input type="hidden" id="ack-id" />
+        <div class="field-group">
+          <label class="field-label" for="ack-name">Qui prend en charge ? *</label>
+          <input type="text" id="ack-name" class="input" list="team-list" required placeholder="Nom" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-ack')">Annuler</button>
+          <button type="submit" class="btn btn-save">Confirmer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <datalist id="team-list"></datalist>
+
   <!-- Conteneur Toast + Bouton Annuler (6s) -->
   <div id="toast-container" aria-live="polite"></div>
 
@@ -1415,6 +1541,7 @@
         stock: [],
         movements: [],
         closures: [],
+        handovers: [],
         settings: {
           stockPeriodStart: '',
           wallpaperDataUrl: '',
@@ -1525,6 +1652,7 @@
         stock: (Array.isArray(rawObj.stock) ? rawObj.stock : []).map(it => (it && it.initQty === undefined ? { ...it, initQty: Number(it.qty) || 0 } : it)),
         movements: Array.isArray(rawObj.movements) ? rawObj.movements : [],
         closures: Array.isArray(rawObj.closures) ? rawObj.closures : [],
+        handovers: Array.isArray(rawObj.handovers) ? rawObj.handovers : [],
         settings: {
           stockPeriodStart: (rawObj.settings && typeof rawObj.settings.stockPeriodStart === 'string') ? rawObj.settings.stockPeriodStart : '',
           wallpaperDataUrl: (rawObj.settings && typeof rawObj.settings.wallpaperDataUrl === 'string') ? rawObj.settings.wallpaperDataUrl : '',
@@ -3278,6 +3406,7 @@
       renderEquipment();
       renderInterventions();
       renderStock();
+      renderHandovers();
     }
 
     function renderDashboardRecent() {
@@ -3635,6 +3764,358 @@
       openWhatsApp(parts.join('\n'));
     }
 
+    const TEAM_MEMBERS = [
+      { name: 'Ziyed', role: 'Responsable maintenance' },
+      { name: 'Omar', role: "Chef d'équipe" },
+      { name: 'Mohamed', role: 'Électricien' },
+      { name: 'Haytham', role: 'Polyvalent' },
+      { name: 'Ahmed', role: 'Sonorisation' }
+    ];
+
+    function fillTeamDatalist() {
+      const dl = document.getElementById('team-list');
+      if (dl) dl.innerHTML = TEAM_MEMBERS.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.role)}</option>`).join('');
+    }
+
+    // =========================================================================
+    // 8c. PASSATION D'ÉQUIPE (postes 7h-15h, 10h-18h, 15h-23h, 18h-02h)
+    // =========================================================================
+    const HO_SHIFTS = ['07h–15h', '10h–18h', '15h–23h', '18h–02h'];
+    const HO_STATUS = ['À faire', 'En cours', 'Attente pièce', 'Bloqué', 'Terminé'];
+    const HO_PRIO = ['Urgente', 'Normale', 'Basse'];
+    const HO_SONO = ['Console / mixage', 'Micros (piles, fréquences)', 'Enceintes & retours', 'Amplis', 'Câbles & prises', 'Éclairage scène', 'Alimentation / disjoncteurs'];
+    let hoDraft = [];
+
+    function hoDefaultShifts() {
+      const h = new Date().getHours();
+      if (h < 12) return ['07h–15h', '15h–23h'];
+      if (h < 20) return ['10h–18h', '18h–02h'];
+      return ['18h–02h', '07h–15h'];
+    }
+
+    function hoSortItems(arr) {
+      const order = { 'Urgente': 0, 'Normale': 1, 'Basse': 2 };
+      return arr.slice().sort((a, b) => (order[a.prio] ?? 1) - (order[b.prio] ?? 1));
+    }
+
+    function hoBuildAutoItems(prevItems) {
+      const items = [];
+      const keys = new Set();
+      (prevItems || []).filter(it => it.status !== 'Terminé').forEach(it => {
+        if (it.key && it.key.startsWith('eq:')) {
+          const m = state.machines.find(x => 'eq:' + x.id === it.key);
+          if (m && m.status === 'Opérationnel') return;
+        }
+        if (it.key && it.key.startsWith('int:')) {
+          const i = state.interventions.find(x => 'int:' + x.id === it.key);
+          if (i && i.status === 'Terminée') return;
+        }
+        items.push({ ...it });
+        if (it.key) keys.add(it.key);
+      });
+      state.machines.filter(m => ['En panne', 'En maintenance', 'Hors service'].includes(m.status)).forEach(m => {
+        const key = 'eq:' + m.id;
+        if (keys.has(key)) return;
+        keys.add(key);
+        items.push({
+          text: `${m.code} ${m.name} (${m.zone}) — ${m.status}`,
+          prio: m.status === 'En panne' ? 'Urgente' : 'Normale',
+          status: m.status === 'En maintenance' ? 'En cours' : 'À faire',
+          key
+        });
+      });
+      state.interventions.filter(i => i.status === 'En cours' || i.status === 'Planifiée').forEach(i => {
+        const key = 'int:' + i.id;
+        if (keys.has(key)) return;
+        keys.add(key);
+        items.push({
+          text: `${i.code}${i.machineLabel ? ' — ' + i.machineLabel : ''} : ${String(i.description || '').slice(0, 90)}`,
+          prio: i.priority === 'Urgente' ? 'Urgente' : (i.priority === 'Basse' ? 'Basse' : 'Normale'),
+          status: i.status === 'En cours' ? 'En cours' : 'À faire',
+          key
+        });
+      });
+      return hoSortItems(items);
+    }
+
+    function hoOptions(arr, cur) {
+      return arr.map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(v)}</option>`).join('');
+    }
+
+    function renderHandoverItems() {
+      const box = document.getElementById('ho-items');
+      if (!box) return;
+      if (hoDraft.length === 0) {
+        box.innerHTML = '<div class="empty-desc" style="margin:0 0 8px;">Aucun point en suspens. Ajoutez-en si besoin.</div>';
+        return;
+      }
+      box.innerHTML = hoDraft.map((it, i) => `
+        <div class="card-white" style="margin-bottom:8px;padding:10px;">
+          <input type="text" class="input" value="${escapeHtml(it.text)}" placeholder="Panne, travail en cours, consigne…" oninput="hoDraft[${i}].text=this.value" />
+          <div class="grid-3" style="margin-top:6px;align-items:center;">
+            <select class="select" onchange="hoDraft[${i}].prio=this.value">${hoOptions(HO_PRIO, it.prio)}</select>
+            <select class="select" onchange="hoDraft[${i}].status=this.value">${hoOptions(HO_STATUS, it.status)}</select>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeHandoverItem(${i})">Retirer</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function addHandoverItem() {
+      hoDraft.push({ text: '', prio: 'Normale', status: 'À faire', key: '' });
+      renderHandoverItems();
+    }
+
+    function removeHandoverItem(i) {
+      hoDraft.splice(i, 1);
+      renderHandoverItems();
+    }
+
+    function openHandoverModal(editId = null) {
+      document.getElementById('form-handover').reset();
+      document.getElementById('ho-edit-id').value = editId || '';
+      const fromSel = document.getElementById('ho-from');
+      const toSel = document.getElementById('ho-to');
+      fromSel.innerHTML = hoOptions(HO_SHIFTS, '');
+      toSel.innerHTML = hoOptions(HO_SHIFTS, '');
+      const h = editId ? state.handovers.find(x => x.id === editId) : null;
+
+      if (h) {
+        document.getElementById('ho-modal-title').textContent = 'Modifier la passation';
+        document.getElementById('ho-date').value = h.date;
+        fromSel.value = h.from; toSel.value = h.to;
+        document.getElementById('ho-author').value = h.author || '';
+        document.getElementById('ho-receiver').value = h.receiver || '';
+        document.getElementById('ho-event-name').value = (h.event && h.event.name) || '';
+        document.getElementById('ho-event-time').value = (h.event && h.event.time) || '';
+        document.getElementById('ho-event-needs').value = (h.event && h.event.needs) || '';
+        document.getElementById('ho-notes').value = h.notes || '';
+        document.getElementById('ho-safety').value = h.safety || '';
+        document.getElementById('ho-return').value = h.returnNotes || '';
+        hoDraft = (h.items || []).map(x => ({ ...x }));
+      } else {
+        document.getElementById('ho-modal-title').textContent = 'Nouvelle passation';
+        document.getElementById('ho-date').value = localIso();
+        const [f, t] = hoDefaultShifts();
+        fromSel.value = f; toSel.value = t;
+        const prev = state.handovers[0];
+        hoDraft = hoBuildAutoItems(prev ? prev.items : []);
+      }
+      renderHandoverItems();
+      const sono = (h && h.sono) || {};
+      document.getElementById('ho-sono').innerHTML = HO_SONO.map((l, k) =>
+        `<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;"><input type="checkbox" id="ho-sono-${k}" ${sono[l] ? 'checked' : ''} /> ${escapeHtml(l)}</label>`).join('');
+      openModal('modal-handover');
+    }
+
+    function saveHandover(e) {
+      e.preventDefault();
+      const editId = document.getElementById('ho-edit-id').value;
+      const sono = {};
+      HO_SONO.forEach((l, k) => { sono[l] = !!document.getElementById('ho-sono-' + k).checked; });
+      const rec = {
+        date: document.getElementById('ho-date').value || localIso(),
+        from: document.getElementById('ho-from').value,
+        to: document.getElementById('ho-to').value,
+        author: document.getElementById('ho-author').value.trim(),
+        receiver: document.getElementById('ho-receiver').value.trim(),
+        items: hoSortItems(hoDraft.filter(it => String(it.text).trim()).map(it => ({ ...it, text: String(it.text).trim() }))),
+        event: {
+          name: document.getElementById('ho-event-name').value.trim(),
+          time: document.getElementById('ho-event-time').value.trim(),
+          needs: document.getElementById('ho-event-needs').value.trim()
+        },
+        sono,
+        notes: document.getElementById('ho-notes').value.trim(),
+        safety: document.getElementById('ho-safety').value.trim(),
+        returnNotes: document.getElementById('ho-return').value.trim()
+      };
+      if (editId) {
+        const idx = state.handovers.findIndex(x => x.id === editId);
+        if (idx !== -1) state.handovers[idx] = { ...state.handovers[idx], ...rec };
+      } else {
+        state.handovers.unshift({
+          id: 'ho-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          time: formatTimeHHMM(), ack: { by: '', at: '' }, ...rec
+        });
+      }
+      closeModal('modal-handover');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function deleteHandover(id) {
+      const idx = state.handovers.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const [removed] = state.handovers.splice(idx, 1);
+      persistAllData({ stampTime: true, showConfirmation: false });
+      showToast('Passation supprimée', () => {
+        state.handovers.splice(Math.min(idx, state.handovers.length), 0, removed);
+        persistAllData({ stampTime: true, showConfirmation: true });
+      });
+    }
+
+    function openAckModal(id) {
+      document.getElementById('ack-id').value = id;
+      document.getElementById('ack-name').value = '';
+      openModal('modal-ack');
+    }
+
+    function confirmAck(e) {
+      e.preventDefault();
+      const h = state.handovers.find(x => x.id === document.getElementById('ack-id').value);
+      if (!h) return;
+      h.ack = { by: document.getElementById('ack-name').value.trim(), at: `${fmtDateFr(localIso())} ${formatTimeHHMM()}` };
+      closeModal('modal-ack');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function hoPrioEmoji(p) { return p === 'Urgente' ? '🔴' : (p === 'Basse' ? '⚪' : '🟠'); }
+
+    function buildHandoverText(h) {
+      const open = (h.items || []).filter(it => it.status !== 'Terminé');
+      const p = [`*📋 Passation ${h.from} → ${h.to} — ${fmtDateFr(h.date)}*`, `Rédigée par : ${h.author}${h.receiver ? ' • Pour : ' + h.receiver : ''}`];
+      p.push('', `*Points en suspens (${open.length})*`);
+      p.push(open.length ? open.map(it => `${hoPrioEmoji(it.prio)} ${it.text} [${it.status}]`).join('\n') : '• Rien à signaler');
+      if (h.event && (h.event.name || h.event.needs)) {
+        p.push('', `*🎤 Soirée / sonorisation*`, `${h.event.name || ''}${h.event.time ? ' à ' + h.event.time : ''}`.trim());
+        if (h.event.needs) p.push(h.event.needs);
+      }
+      const checked = HO_SONO.filter(l => h.sono && h.sono[l]);
+      if (checked.length) p.push('', `Contrôle sono OK : ${checked.join(', ')}`);
+      if (h.notes) p.push('', '*Consignes*', h.notes);
+      if (h.safety) p.push('', '*⚠️ Sécurité*', h.safety);
+      if (h.returnNotes) p.push('', '*Retour du poste*', h.returnNotes);
+      return p.join('\n');
+    }
+
+    function shareHandoverRecordWhatsApp(id) {
+      const h = state.handovers.find(x => x.id === id);
+      if (h) openWhatsApp(buildHandoverText(h));
+    }
+
+    function buildHandoverPdfBytes(h) {
+      const PW = 595, PH = 842, ML = 40, MAXW = 515;
+      const pages = [];
+      let ops = [], y = 800;
+      const fmt = n => Number(n).toFixed(2);
+      const put = (x, yy, s, size, bold, gray) => ops.push(`${gray ? '0.35 g' : '0 g'} BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(x)} ${fmt(yy)} Td (${pdfEsc(s)}) Tj ET`);
+      const newPage = () => { pages.push(ops); ops = []; y = 800; };
+      const ensure = (need) => { if (y - need < 45) newPage(); };
+      const wrap = (s, size, maxw) => {
+        const lines = []; let cur = '';
+        String(s).split(/\s+/).filter(Boolean).forEach(w => {
+          const test = cur ? cur + ' ' + w : w;
+          if (pdfTextWidth(test, size) * 1.1 > maxw && cur) { lines.push(cur); cur = w; } else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      };
+      const para = (s, size, indent, bold) => {
+        String(s || '').split('\n').forEach(line => {
+          if (!line.trim()) { y -= 4; return; }
+          wrap(line, size, MAXW - indent).forEach(l => { ensure(size + 5); put(ML + indent, y, l, size, bold); y -= size + 4; });
+        });
+      };
+      const heading = (s) => {
+        ensure(34); y -= 8;
+        ops.push(`0.9 0.92 0.96 rg ${ML} ${fmt(y - 5)} ${MAXW} 17 re f`);
+        put(ML + 4, y, s, 10.5, true);
+        y -= 20;
+      };
+
+      put(ML, y, "Passation d'equipe", 18, true); y -= 20;
+      put(ML, y, `${fmtDateFr(h.date)} - Poste ${h.from} vers ${h.to}`, 10, true); y -= 14;
+      put(ML, y, `Redigee par : ${h.author}${h.receiver ? '   Pour : ' + h.receiver : ''}   (Gestion Maintenance)`, 9, false, true); y -= 10;
+
+      const open = (h.items || []).filter(it => it.status !== 'Terminé');
+      const done = (h.items || []).filter(it => it.status === 'Terminé');
+      heading(`Points en suspens (${open.length})`);
+      if (open.length === 0) para('Rien a signaler.', 9.5, 4);
+      open.forEach(it => para(`- [${it.prio} | ${it.status}] ${it.text}`, 9.5, 4));
+      if (done.length) { heading(`Termines (${done.length})`); done.forEach(it => para(`- ${it.text}`, 9.5, 4)); }
+
+      if (h.event && (h.event.name || h.event.needs)) {
+        heading('Soiree / sonorisation');
+        para(`${h.event.name || ''}${h.event.time ? ' - ' + h.event.time : ''}`, 9.5, 4, true);
+        if (h.event.needs) para(h.event.needs, 9.5, 4);
+      }
+      heading('Controle sono');
+      HO_SONO.forEach(l => para(`[${h.sono && h.sono[l] ? 'x' : ' '}] ${l}`, 9.5, 4));
+      if (h.notes) { heading('Consignes'); para(h.notes, 9.5, 4); }
+      if (h.safety) { heading('Securite'); para(h.safety, 9.5, 4); }
+      if (h.returnNotes) { heading('Retour du poste'); para(h.returnNotes, 9.5, 4); }
+      heading('Prise en charge');
+      para(h.ack && h.ack.by ? `Pris en charge par ${h.ack.by} le ${h.ack.at}` : 'Pas encore pris en charge.', 9.5, 4);
+      pages.push(ops);
+
+      const n = pages.length;
+      const objs = ['<< /Type /Catalog /Pages 2 0 R >>'];
+      objs.push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] /Count ${n} >>`);
+      objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+      objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      pages.forEach((pageOps, i) => {
+        pageOps.push(`0.4 g BT /F1 8 Tf ${fmt(PW / 2 - 20)} 20 Td (Page ${i + 1} / ${n}) Tj ET`);
+        const stream = pageOps.join('\n');
+        objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+        objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+      });
+      return pdfAssemble(objs);
+    }
+
+    function downloadHandoverPdf(id) {
+      const h = state.handovers.find(x => x.id === id);
+      if (!h) return;
+      const blob = new Blob([buildHandoverPdfBytes(h)], { type: 'application/pdf' });
+      const name = `Passation_${h.date}_${String(h.from).replace(/[^0-9a-zA-Z]+/g, '-')}.pdf`;
+      saveFileToDevice(name, blob).then(ok => { if (ok) showToast(`PDF prêt : ${name}`); });
+    }
+
+    function renderHandovers() {
+      const box = document.getElementById('handover-list');
+      const openBox = document.getElementById('handover-open-box');
+      const cnt = document.getElementById('count-ho');
+      if (cnt) cnt.textContent = state.handovers.length;
+      if (!box || !openBox) return;
+
+      const last = state.handovers[0];
+      const open = last ? (last.items || []).filter(it => it.status !== 'Terminé') : [];
+      openBox.innerHTML = last
+        ? `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Dernière passation : ${escapeHtml(fmtDateFr(last.date))}, ${escapeHtml(last.from)} → ${escapeHtml(last.to)}</div>` +
+          (open.length ? open.map(it => `
+            <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:13px;">
+              <span class="badge ${it.prio === 'Urgente' ? 'b-err' : (it.prio === 'Basse' ? 'b-off' : 'b-warn')}">${escapeHtml(it.prio)}</span>
+              <span style="flex:1;">${escapeHtml(it.text)} <span class="badge b-trade">${escapeHtml(it.status)}</span></span>
+            </div>`).join('') : '<div class="empty-desc" style="margin:0;">Aucun point en suspens.</div>')
+        : '<div class="empty-desc" style="margin:0;">Aucune passation pour l\'instant. La première fiche se pré-remplit avec vos pannes et interventions en cours.</div>';
+
+      if (state.handovers.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = state.handovers.map(h => {
+        const openN = (h.items || []).filter(it => it.status !== 'Terminé').length;
+        const ack = h.ack && h.ack.by;
+        return `
+          <div class="card-white">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong>${escapeHtml(fmtDateFr(h.date))}</strong> • <span style="font-size:12px;">${escapeHtml(h.from)} → ${escapeHtml(h.to)}</span>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Par ${escapeHtml(h.author)}${h.receiver ? ' • Pour ' + escapeHtml(h.receiver) : ''} • ${escapeHtml(h.time || '')}</div>
+              </div>
+              <span class="badge ${ack ? 'b-ok' : 'b-warn'}">${ack ? 'Pris en charge' : 'En attente'}</span>
+            </div>
+            <div style="font-size:12px;margin-top:8px;">${openN} point(s) en suspens${h.event && h.event.name ? ' • 🎤 ' + escapeHtml(h.event.name) : ''}</div>
+            ${ack ? `<div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">Par ${escapeHtml(h.ack.by)} le ${escapeHtml(h.ack.at)}</div>` : ''}
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+              <button type="button" class="btn btn-save btn-sm" onclick="shareHandoverRecordWhatsApp('${h.id}')">📲 WhatsApp</button>
+              <button type="button" class="btn btn-navy btn-sm" onclick="downloadHandoverPdf('${h.id}')">📄 PDF</button>
+              ${ack ? '' : `<button type="button" class="btn btn-primary btn-sm" onclick="openAckModal('${h.id}')">✔ Prise en charge</button>`}
+              <button type="button" class="btn btn-light btn-sm" onclick="openHandoverModal('${h.id}')">Modifier</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteHandover('${h.id}')">Supprimer</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     // =========================================================================
     // 9. ÉVÉNEMENTS DE SAUVEGARDE AUTOMATIQUE & INITIALISATION
     // =========================================================================
@@ -3658,6 +4139,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       buildDefaultHotelWindows();
+      fillTeamDatalist();
       await loadPersistedStateOnStartup();
       checkAndHandleDirectorHash();
     });
