@@ -868,9 +868,11 @@
               <option value="">Tous les métiers</option>
               <option value="Électricité">Électricité</option>
               <option value="Plomberie">Plomberie</option>
-              <option value="CVC & Froid">CVC &amp; Froid</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
               <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
               <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
             </select>
             <select id="eq-filter-status" class="select" onchange="renderEquipment()">
               <option value="">Tous les états</option>
@@ -1081,9 +1083,11 @@
             <select id="eq-trade" class="select" required>
               <option value="Électricité">Électricité</option>
               <option value="Plomberie">Plomberie</option>
-              <option value="CVC & Froid">CVC &amp; Froid</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
               <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
               <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
             </select>
           </div>
           <div class="field-group">
@@ -1214,9 +1218,11 @@
             <select id="int-trade" class="select" required>
               <option value="Électricité">Électricité</option>
               <option value="Plomberie">Plomberie</option>
-              <option value="CVC & Froid">CVC &amp; Froid</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
               <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
               <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
             </select>
           </div>
           <div class="field-group">
@@ -1292,9 +1298,11 @@
             <select id="stk-trade" class="select">
               <option value="Électricité">Électricité</option>
               <option value="Plomberie">Plomberie</option>
-              <option value="CVC & Froid">CVC &amp; Froid</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
               <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
               <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
             </select>
           </div>
           <div class="field-group">
@@ -1455,27 +1463,8 @@
         <div id="ho-items"></div>
         <button type="button" class="btn btn-light btn-sm" onclick="addHandoverItem()">+ Ajouter un point</button>
 
-        <details style="margin-top:14px;">
-          <summary style="font-size:13px;font-weight:800;cursor:pointer;">🎤 Soirée &amp; sonorisation</summary>
-          <div style="margin-top:10px;">
-            <div class="grid-2">
-              <div class="field-group">
-                <label class="field-label" for="ho-event-name">Événement</label>
-                <input type="text" id="ho-event-name" class="input" placeholder="Ex: Mariage salle principale" />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="ho-event-time">Horaire</label>
-                <input type="text" id="ho-event-time" class="input" placeholder="Ex: 20h–01h" />
-              </div>
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="ho-event-needs">Besoins sono / matériel</label>
-              <textarea id="ho-event-needs" class="textarea" placeholder="Micros, enceintes, DJ, éclairage…"></textarea>
-            </div>
-            <div class="field-label">Contrôle sono</div>
-            <div id="ho-sono"></div>
-          </div>
-        </details>
+        <h4 style="font-size:13px;font-weight:800;margin:16px 0 8px;">Rapport par domaine</h4>
+        <div id="ho-domains"></div>
 
         <div class="field-group" style="margin-top:14px;">
           <label class="field-label" for="ho-notes">Consignes pour l'équipe suivante</label>
@@ -3783,8 +3772,13 @@
     const HO_SHIFTS = ['07h–15h', '10h–18h', '15h–23h', '18h–02h'];
     const HO_STATUS = ['À faire', 'En cours', 'Attente pièce', 'Bloqué', 'Terminé'];
     const HO_PRIO = ['Urgente', 'Normale', 'Basse'];
+    const HO_DOMAINS = ['Électricité', 'Plomberie', 'CVC & Froid', 'Incendie & Sécurité', 'Bâtiment & Divers', 'Nettoyage', 'Sonorisation & soirées'];
+    const HO_DOMAIN_EMOJI = { 'Électricité': '⚡', 'Plomberie': '🚰', 'CVC & Froid': '🌡️', 'Incendie & Sécurité': '🧯', 'Bâtiment & Divers': '🧱', 'Nettoyage': '🧹', 'Sonorisation & soirées': '🎤' };
     const HO_SONO = ['Console / mixage', 'Micros (piles, fréquences)', 'Enceintes & retours', 'Amplis', 'Câbles & prises', 'Éclairage scène', 'Alimentation / disjoncteurs'];
     let hoDraft = [];
+
+    function hoDomLabel(d) { return d === 'CVC & Froid' ? 'Chauffage / CVC & Froid' : d; }
+    function hoDomainOf(it) { return HO_DOMAINS.includes(it.domain) ? it.domain : 'Bâtiment & Divers'; }
 
     function hoDefaultShifts() {
       const h = new Date().getHours();
@@ -3795,7 +3789,9 @@
 
     function hoSortItems(arr) {
       const order = { 'Urgente': 0, 'Normale': 1, 'Basse': 2 };
-      return arr.slice().sort((a, b) => (order[a.prio] ?? 1) - (order[b.prio] ?? 1));
+      return arr.slice().sort((a, b) =>
+        HO_DOMAINS.indexOf(hoDomainOf(a)) - HO_DOMAINS.indexOf(hoDomainOf(b)) ||
+        (order[a.prio] ?? 1) - (order[b.prio] ?? 1));
     }
 
     function hoBuildAutoItems(prevItems) {
@@ -3819,6 +3815,7 @@
         keys.add(key);
         items.push({
           text: `${m.code} ${m.name} (${m.zone}) — ${m.status}`,
+          domain: m.trade,
           prio: m.status === 'En panne' ? 'Urgente' : 'Normale',
           status: m.status === 'En maintenance' ? 'En cours' : 'À faire',
           key
@@ -3830,6 +3827,7 @@
         keys.add(key);
         items.push({
           text: `${i.code}${i.machineLabel ? ' — ' + i.machineLabel : ''} : ${String(i.description || '').slice(0, 90)}`,
+          domain: i.trade,
           prio: i.priority === 'Urgente' ? 'Urgente' : (i.priority === 'Basse' ? 'Basse' : 'Normale'),
           status: i.status === 'En cours' ? 'En cours' : 'À faire',
           key
@@ -3838,8 +3836,8 @@
       return hoSortItems(items);
     }
 
-    function hoOptions(arr, cur) {
-      return arr.map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(v)}</option>`).join('');
+    function hoOptions(arr, cur, labelFn) {
+      return arr.map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(labelFn ? labelFn(v) : v)}</option>`).join('');
     }
 
     function renderHandoverItems() {
@@ -3852,22 +3850,63 @@
       box.innerHTML = hoDraft.map((it, i) => `
         <div class="card-white" style="margin-bottom:8px;padding:10px;">
           <input type="text" class="input" value="${escapeHtml(it.text)}" placeholder="Panne, travail en cours, consigne…" oninput="hoDraft[${i}].text=this.value" />
-          <div class="grid-3" style="margin-top:6px;align-items:center;">
+          <select class="select" style="margin-top:6px;" onchange="hoDraft[${i}].domain=this.value">${hoOptions(HO_DOMAINS, hoDomainOf(it), hoDomLabel)}</select>
+          <div class="grid-2" style="margin-top:6px;">
             <select class="select" onchange="hoDraft[${i}].prio=this.value">${hoOptions(HO_PRIO, it.prio)}</select>
             <select class="select" onchange="hoDraft[${i}].status=this.value">${hoOptions(HO_STATUS, it.status)}</select>
-            <button type="button" class="btn btn-danger btn-sm" onclick="removeHandoverItem(${i})">Retirer</button>
           </div>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;width:100%;" onclick="removeHandoverItem(${i})">Retirer</button>
         </div>`).join('');
     }
 
     function addHandoverItem() {
-      hoDraft.push({ text: '', prio: 'Normale', status: 'À faire', key: '' });
+      hoDraft.push({ text: '', domain: 'Bâtiment & Divers', prio: 'Normale', status: 'À faire', key: '' });
       renderHandoverItems();
     }
 
     function removeHandoverItem(i) {
       hoDraft.splice(i, 1);
       renderHandoverItems();
+    }
+
+    function renderHandoverDomains(h) {
+      const doms = (h && h.domains) || {};
+      const sono = (h && h.sono) || {};
+      const ev = (h && h.event) || {};
+      document.getElementById('ho-domains').innerHTML = HO_DOMAINS.map((d, k) => {
+        let extra = '';
+        if (d === 'Sonorisation & soirées') {
+          extra = `
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ho-event-name">Événement</label>
+                <input type="text" id="ho-event-name" class="input" value="${escapeHtml(ev.name || '')}" placeholder="Ex: Mariage salle principale" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ho-event-time">Horaire</label>
+                <input type="text" id="ho-event-time" class="input" value="${escapeHtml(ev.time || '')}" placeholder="Ex: 20h–01h" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="ho-event-needs">Besoins sono / matériel</label>
+              <textarea id="ho-event-needs" class="textarea" placeholder="Micros, enceintes, DJ, éclairage…">${escapeHtml(ev.needs || '')}</textarea>
+            </div>
+            <div class="field-label">Contrôle sono</div>
+            ${HO_SONO.map((l, j) => `<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;"><input type="checkbox" id="ho-sono-${j}" ${sono[l] ? 'checked' : ''} /> ${escapeHtml(l)}</label>`).join('')}`;
+        }
+        const filled = String(doms[d] || '').trim() || (d === 'Sonorisation & soirées' && (ev.name || ev.needs));
+        return `
+          <details style="margin-bottom:8px;border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;"${filled ? ' open' : ''}>
+            <summary style="font-size:13px;font-weight:800;cursor:pointer;">${HO_DOMAIN_EMOJI[d] || ''} ${escapeHtml(hoDomLabel(d))}</summary>
+            <div style="margin-top:10px;">
+              <div class="field-group">
+                <label class="field-label" for="ho-dom-${k}">État, travaux faits, à surveiller</label>
+                <textarea id="ho-dom-${k}" class="textarea">${escapeHtml(doms[d] || '')}</textarea>
+              </div>
+              ${extra}
+            </div>
+          </details>`;
+      }).join('');
     }
 
     function openHandoverModal(editId = null) {
@@ -3885,9 +3924,6 @@
         fromSel.value = h.from; toSel.value = h.to;
         document.getElementById('ho-author').value = h.author || '';
         document.getElementById('ho-receiver').value = h.receiver || '';
-        document.getElementById('ho-event-name').value = (h.event && h.event.name) || '';
-        document.getElementById('ho-event-time').value = (h.event && h.event.time) || '';
-        document.getElementById('ho-event-needs').value = (h.event && h.event.needs) || '';
         document.getElementById('ho-notes').value = h.notes || '';
         document.getElementById('ho-safety').value = h.safety || '';
         document.getElementById('ho-return').value = h.returnNotes || '';
@@ -3901,9 +3937,7 @@
         hoDraft = hoBuildAutoItems(prev ? prev.items : []);
       }
       renderHandoverItems();
-      const sono = (h && h.sono) || {};
-      document.getElementById('ho-sono').innerHTML = HO_SONO.map((l, k) =>
-        `<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;"><input type="checkbox" id="ho-sono-${k}" ${sono[l] ? 'checked' : ''} /> ${escapeHtml(l)}</label>`).join('');
+      renderHandoverDomains(h);
       openModal('modal-handover');
     }
 
@@ -3911,14 +3945,20 @@
       e.preventDefault();
       const editId = document.getElementById('ho-edit-id').value;
       const sono = {};
-      HO_SONO.forEach((l, k) => { sono[l] = !!document.getElementById('ho-sono-' + k).checked; });
+      HO_SONO.forEach((l, j) => { const c = document.getElementById('ho-sono-' + j); sono[l] = !!(c && c.checked); });
+      const domains = {};
+      HO_DOMAINS.forEach((d, k) => {
+        const v = (document.getElementById('ho-dom-' + k).value || '').trim();
+        if (v) domains[d] = v;
+      });
       const rec = {
         date: document.getElementById('ho-date').value || localIso(),
         from: document.getElementById('ho-from').value,
         to: document.getElementById('ho-to').value,
         author: document.getElementById('ho-author').value.trim(),
         receiver: document.getElementById('ho-receiver').value.trim(),
-        items: hoSortItems(hoDraft.filter(it => String(it.text).trim()).map(it => ({ ...it, text: String(it.text).trim() }))),
+        items: hoSortItems(hoDraft.filter(it => String(it.text).trim()).map(it => ({ ...it, text: String(it.text).trim(), domain: hoDomainOf(it) }))),
+        domains,
         event: {
           name: document.getElementById('ho-event-name').value.trim(),
           time: document.getElementById('ho-event-time').value.trim(),
@@ -3970,17 +4010,36 @@
 
     function hoPrioEmoji(p) { return p === 'Urgente' ? '🔴' : (p === 'Basse' ? '⚪' : '🟠'); }
 
+    function hoActiveDomains(h) {
+      const open = (h.items || []).filter(it => it.status !== 'Terminé');
+      const out = [];
+      HO_DOMAINS.forEach(d => {
+        const its = open.filter(it => hoDomainOf(it) === d);
+        const report = (h.domains && h.domains[d]) || '';
+        const isSono = d === 'Sonorisation & soirées';
+        const ev = h.event || {};
+        const sonoDone = isSono ? HO_SONO.filter(l => h.sono && h.sono[l]) : [];
+        if (its.length || report || (isSono && (ev.name || ev.needs || sonoDone.length))) {
+          out.push({ domain: d, items: its, report, ev: isSono ? ev : null, sonoDone });
+        }
+      });
+      return out;
+    }
+
     function buildHandoverText(h) {
       const open = (h.items || []).filter(it => it.status !== 'Terminé');
-      const p = [`*📋 Passation ${h.from} → ${h.to} — ${fmtDateFr(h.date)}*`, `Rédigée par : ${h.author}${h.receiver ? ' • Pour : ' + h.receiver : ''}`];
-      p.push('', `*Points en suspens (${open.length})*`);
-      p.push(open.length ? open.map(it => `${hoPrioEmoji(it.prio)} ${it.text} [${it.status}]`).join('\n') : '• Rien à signaler');
-      if (h.event && (h.event.name || h.event.needs)) {
-        p.push('', `*🎤 Soirée / sonorisation*`, `${h.event.name || ''}${h.event.time ? ' à ' + h.event.time : ''}`.trim());
-        if (h.event.needs) p.push(h.event.needs);
-      }
-      const checked = HO_SONO.filter(l => h.sono && h.sono[l]);
-      if (checked.length) p.push('', `Contrôle sono OK : ${checked.join(', ')}`);
+      const p = [`*📋 Passation ${h.from} → ${h.to} — ${fmtDateFr(h.date)}*`, `Rédigée par : ${h.author}${h.receiver ? ' • Pour : ' + h.receiver : ''}`, `${open.length} point(s) en suspens`];
+      hoActiveDomains(h).forEach(g => {
+        p.push('', `*${HO_DOMAIN_EMOJI[g.domain] || ''} ${hoDomLabel(g.domain)}*`);
+        g.items.forEach(it => p.push(`${hoPrioEmoji(it.prio)} ${it.text} [${it.status}]`));
+        if (g.report) p.push(g.report);
+        if (g.ev && (g.ev.name || g.ev.needs)) {
+          p.push(`Soirée : ${g.ev.name || ''}${g.ev.time ? ' à ' + g.ev.time : ''}`.trim());
+          if (g.ev.needs) p.push(g.ev.needs);
+        }
+        if (g.sonoDone.length) p.push(`Contrôle sono OK : ${g.sonoDone.join(', ')}`);
+      });
+      if (open.length === 0 && hoActiveDomains(h).length === 0) p.push('', '• Rien à signaler');
       if (h.notes) p.push('', '*Consignes*', h.notes);
       if (h.safety) p.push('', '*⚠️ Sécurité*', h.safety);
       if (h.returnNotes) p.push('', '*Retour du poste*', h.returnNotes);
@@ -4028,18 +4087,21 @@
 
       const open = (h.items || []).filter(it => it.status !== 'Terminé');
       const done = (h.items || []).filter(it => it.status === 'Terminé');
-      heading(`Points en suspens (${open.length})`);
-      if (open.length === 0) para('Rien a signaler.', 9.5, 4);
-      open.forEach(it => para(`- [${it.prio} | ${it.status}] ${it.text}`, 9.5, 4));
+      const groups = hoActiveDomains(h);
+      if (groups.length === 0) { heading('Points en suspens (0)'); para('Rien a signaler.', 9.5, 4); }
+      groups.forEach(g => {
+        heading(`${hoDomLabel(g.domain)} (${g.items.length})`);
+        g.items.forEach(it => para(`- [${it.prio} | ${it.status}] ${it.text}`, 9.5, 4));
+        if (g.report) para(g.report, 9.5, 4);
+        if (g.ev && (g.ev.name || g.ev.needs)) {
+          para(`Soiree : ${g.ev.name || ''}${g.ev.time ? ' - ' + g.ev.time : ''}`, 9.5, 4, true);
+          if (g.ev.needs) para(g.ev.needs, 9.5, 4);
+        }
+        if (g.domain === 'Sonorisation & soirées') {
+          HO_SONO.forEach(l => para(`[${h.sono && h.sono[l] ? 'x' : ' '}] ${l}`, 9, 8));
+        }
+      });
       if (done.length) { heading(`Termines (${done.length})`); done.forEach(it => para(`- ${it.text}`, 9.5, 4)); }
-
-      if (h.event && (h.event.name || h.event.needs)) {
-        heading('Soiree / sonorisation');
-        para(`${h.event.name || ''}${h.event.time ? ' - ' + h.event.time : ''}`, 9.5, 4, true);
-        if (h.event.needs) para(h.event.needs, 9.5, 4);
-      }
-      heading('Controle sono');
-      HO_SONO.forEach(l => para(`[${h.sono && h.sono[l] ? 'x' : ' '}] ${l}`, 9.5, 4));
       if (h.notes) { heading('Consignes'); para(h.notes, 9.5, 4); }
       if (h.safety) { heading('Securite'); para(h.safety, 9.5, 4); }
       if (h.returnNotes) { heading('Retour du poste'); para(h.returnNotes, 9.5, 4); }
