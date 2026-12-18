@@ -811,6 +811,9 @@
             <button type="button" class="btn btn-light" onclick="switchSection('storage')">
               💾 Sauvegarde &amp; Fond
             </button>
+            <button type="button" class="btn btn-save" onclick="shareHandoverWhatsApp()">
+              📲 Passation WhatsApp
+            </button>
           </div>
         </div>
 
@@ -912,6 +915,7 @@
             <button type="button" class="btn btn-navy btn-sm" onclick="openMovementModal()">↔ Entrée / Sortie</button>
             <button type="button" class="btn btn-save btn-sm" onclick="downloadStockPdf()">📄 PDF État du stock</button>
             <button type="button" class="btn btn-light btn-sm" onclick="openStockQrModal()">⬛ QR Stock équipe</button>
+            <button type="button" class="btn btn-save btn-sm" onclick="shareLowStockWhatsApp()">📲 Stock bas WhatsApp</button>
             <button type="button" class="btn btn-light btn-sm" onclick="openClosureModal()">🗓️ Clôturer le mois</button>
           </div>
         </div>
@@ -3360,6 +3364,9 @@
               <button type="button" class="btn btn-light btn-sm" onclick="openInterventionModal(null, '${m.id}')">
                 + Intervention
               </button>
+              <button type="button" class="btn btn-save btn-sm" onclick="shareBreakdownWhatsApp('${m.id}')">
+                📲 WhatsApp
+              </button>
               <button type="button" class="btn btn-light btn-sm" onclick="openEquipmentModal('${m.id}')">
                 Modifier
               </button>
@@ -3409,6 +3416,7 @@
           </div>
 
           <div style="display:flex;gap:6px;margin-top:10px;">
+            <button type="button" class="btn btn-save btn-sm" onclick="shareInterventionWhatsApp('${i.id}')">📲 WhatsApp</button>
             <button type="button" class="btn btn-light btn-sm" onclick="openInterventionModal('${i.id}')">Modifier</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteInterventionInstant('${i.id}')">Supprimer</button>
           </div>
@@ -3553,6 +3561,79 @@
         </div>`).join('');
     }
 
+
+    // =========================================================================
+    // 8b. PARTAGE WHATSAPP (message prêt à envoyer, gratuit)
+    // =========================================================================
+    function openWhatsApp(text) {
+      const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function stockAlertLine(r) {
+      return `• ${r.ref} ${r.name} : *${fmtQty(r.final)} ${r.unit || ''}* (seuil ${fmtQty(r.min)})${r.status === 'Rupture' ? ' — RUPTURE' : ''}`;
+    }
+
+    async function shareLowStockWhatsApp() {
+      const alerts = buildStockRows().filter(r => r.status !== 'OK');
+      if (alerts.length === 0) { showToast('Aucun article en stock bas'); return; }
+      const link = await buildStockLink();
+      const msg = `*⚠️ Stock bas — ${fmtDateFr(localIso())}*\n\n` +
+        alerts.map(stockAlertLine).join('\n') +
+        `\n\nÉtat du stock :\n${link.url}`;
+      openWhatsApp(msg);
+    }
+
+    function shareInterventionWhatsApp(id) {
+      const i = state.interventions.find(x => x.id === id);
+      if (!i) return;
+      const lines = [
+        `*🛠️ Intervention ${i.code}* — ${fmtDateFr(i.date)}`,
+        `Statut : ${i.status} • Priorité : ${i.priority || 'Normale'}`,
+        `Métier : ${i.trade}`
+      ];
+      if (i.machineLabel) lines.push(`Équipement : ${i.machineLabel}`);
+      if (i.zone) lines.push(`Zone : ${i.zone}`);
+      if (i.technician) lines.push(`Technicien : ${i.technician}`);
+      lines.push('', i.description);
+      if (i.parts) lines.push('', `Pièces : ${i.parts}`);
+      openWhatsApp(lines.join('\n'));
+    }
+
+    function shareBreakdownWhatsApp(machineId) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const lines = [
+        `*🚨 ${m.status === 'Opérationnel' ? 'Point équipement' : m.status} — ${m.code}*`,
+        `${m.name}`,
+        `${m.trade} • Zone : ${m.zone}`,
+        `Dernière intervention : ${getLastInterventionDateForMachine(m)}`
+      ];
+      if (m.notes) lines.push(`Notes : ${m.notes}`);
+      lines.push('', `Fiche et historique :\n${buildDirectorUrlForMachine(m)}`);
+      openWhatsApp(lines.join('\n'));
+    }
+
+    function shareHandoverWhatsApp() {
+      const today = localIso();
+      const pending = state.interventions.filter(i => i.status === 'En cours' || i.status === 'Planifiée');
+      const done = state.interventions.filter(i => i.status === 'Terminée' && i.date === today);
+      const down = state.machines.filter(m => m.status === 'En panne' || m.status === 'En maintenance' || m.status === 'Hors service');
+      const alerts = buildStockRows().filter(r => r.status !== 'OK');
+      const intLine = i => `• ${i.code}${i.machineLabel ? ' — ' + i.machineLabel : ''} : ${i.description.slice(0, 80)}${i.description.length > 80 ? '…' : ''}`;
+      const parts = [`*📋 Passation d'équipe — ${fmtDateFr(today)}*`];
+      parts.push('', `*Terminées aujourd'hui (${done.length})*`, done.length ? done.map(intLine).join('\n') : '• Rien');
+      parts.push('', `*À poursuivre (${pending.length})*`, pending.length ? pending.map(i => `${intLine(i)} [${i.status}]`).join('\n') : '• Rien');
+      parts.push('', `*Équipements à surveiller (${down.length})*`, down.length ? down.map(m => `• ${m.code} ${m.name} — ${m.status}`).join('\n') : '• Rien');
+      parts.push('', `*Stock bas (${alerts.length})*`, alerts.length ? alerts.slice(0, 10).map(stockAlertLine).join('\n') + (alerts.length > 10 ? `\n• … et ${alerts.length - 10} autre(s)` : '') : '• Rien');
+      openWhatsApp(parts.join('\n'));
+    }
 
     // =========================================================================
     // 9. ÉVÉNEMENTS DE SAUVEGARDE AUTOMATIQUE & INITIALISATION
