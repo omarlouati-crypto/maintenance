@@ -1,0 +1,4223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1838" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gestion Maintenance" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1838'/%3E%3Crect x='6' y='6' width='52' height='52' rx='12' fill='none' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='900' fill='%23fbbf24'%3EGM%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b1838'/%3E%3Crect x='14' y='14' width='152' height='152' rx='30' fill='none' stroke='%23f59e0b' stroke-width='5'/%3E%3Ctext x='90' y='108' text-anchor='middle' font-family='sans-serif' font-size='56' font-weight='900' fill='%23fbbf24'%3EGM%3C/text%3E%3C/svg%3E" />
+  <title>Gestion Maintenance — Suivi Technique &amp; QR Code</title>
+  <meta name="claude:search" content="Application de gestion de maintenance en français : parc d'équipements, fiches d'intervention, stock de pièces et étiquettes QR code imprimables ou en PDF. Interface sombre dorée pensée pour le téléphone, données gardées dans le navigateur." />
+  <style>
+    /* =====================================================================
+       VARIABLES DE THÈME & DESIGN SYSTEM (100% AUTONOME, ZERO DÉPENDANCE)
+       ===================================================================== */
+    :root {
+      --bg-sky-top: #04091a;
+      --bg-sky-mid: #0b1838;
+      --bg-sky-bot: #132854;
+      --surface-card: rgba(255, 255, 255, 0.94);
+      --surface-subtle: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-soft: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --navy: #1e3a8a;
+      --navy-dark: #0f172a;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --amber: #d97706;
+      --red: #dc2626;
+      --gold: #f59e0b;
+      --wallpaper-opacity: 0.65;
+      --radius-xl: 20px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 10px 25px -5px rgba(2, 6, 23, 0.28), 0 4px 10px -6px rgba(2, 6, 23, 0.2);
+      --shadow-float: 0 18px 40px -10px rgba(2, 6, 23, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-sky-top);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* =====================================================================
+       FOND NOCTURNE D'IMMEUBLE HÔTELIER DORÉ & PERSONNALISATION GALERIE
+       ===================================================================== */
+    #scene-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-mid) 52%, var(--bg-sky-bot) 100%);
+    }
+
+    #wallpaper-layer {
+      position: absolute;
+      inset: 0;
+      opacity: var(--wallpaper-opacity);
+      transition: opacity 0.2s ease;
+    }
+
+    #custom-wallpaper-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    #default-hotel-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #backdrop-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(4, 9, 26, 0.45) 0%,
+        rgba(8, 17, 42, 0.62) 55%,
+        rgba(4, 9, 26, 0.82) 100%
+      );
+    }
+
+    /* =====================================================================
+       STRUCTURE PRINCIPALE & NAVIGATION
+       ===================================================================== */
+    #app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(10, 18, 40, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .topbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.3);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 16px 10px;
+      max-width: 1200px;
+      margin: 0 auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .nav-tab.active {
+      background: #ffffff;
+      color: var(--navy-dark);
+      border-color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    /* =====================================================================
+       BOUTONS, CARTES & BADGES
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      line-height: 1.2;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--blue-hover); }
+
+    .btn-save {
+      background: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+    }
+    .btn-save:hover { background: var(--emerald-hover); }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .btn-navy:hover { background: #172554; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .btn-light {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+    .btn-light:hover { background: var(--surface-subtle); }
+
+    .btn-danger {
+      background: #fef2f2;
+      color: var(--red);
+      border-color: #fecaca;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 10px;
+    }
+
+    .card {
+      background: var(--surface-card);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-card);
+      padding: 18px;
+    }
+
+    .card-white {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      padding: 16px;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .b-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .b-warn { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .b-err { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .b-off { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .b-trade { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+
+    /* =====================================================================
+       GRILLES & FORMULAIRES
+       ===================================================================== */
+    .main-content {
+      padding-top: 18px;
+    }
+
+    .section-view {
+      display: none;
+    }
+    .section-view.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.1;
+      margin-top: 4px;
+    }
+
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 36px 18px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-xl);
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    /* =====================================================================
+       MODALES & TOASTS (SANS alert() NI confirm())
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 22px;
+      box-shadow: var(--shadow-float);
+      border: 1px solid var(--border-soft);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 2;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+    }
+
+    .qr-label-preview {
+      border: 2px solid var(--navy-dark);
+      border-radius: 16px;
+      padding: 14px;
+      background: #ffffff;
+      text-align: center;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+
+    .qr-label-banner {
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    #qr-canvas, #stock-qr-canvas {
+      display: block;
+      margin: 8px auto;
+      width: 220px;
+      height: 220px;
+      image-rendering: pixelated;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    /* Toast + Bouton Annuler (6 secondes) */
+    #toast-container {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(92vw, 480px);
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-float);
+    }
+
+    .toast-undo-btn {
+      background: #f59e0b;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       BARRE RAPIDE MOBILE FIXE AVEC BOUTON CENTRAL "+"
+       ===================================================================== */
+    .mobile-quickbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(10, 18, 40, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+    }
+
+    .mq-btn {
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+
+    .mq-plus {
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.5);
+      transform: translateY(-6px);
+    }
+
+    /* =====================================================================
+       VUE DIRECTEUR DÉDIÉE (#dir=... / #directeur=...)
+       ===================================================================== */
+    #director-standalone-view {
+      display: none;
+      position: relative;
+      z-index: 5;
+      max-width: 760px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    #director-standalone-view.active {
+      display: block;
+    }
+
+    /* =====================================================================
+       IMPRESSION ÉTIQUETTE QR
+       ===================================================================== */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printable-qr-zone, #printable-qr-zone * {
+        visibility: visible !important;
+      }
+      #printable-qr-zone {
+        position: fixed !important;
+        left: 50% !important;
+        top: 24px !important;
+        transform: translateX(-50%) !important;
+        width: 340px !important;
+        border: 2px solid #0f172a !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       ARRIÈRE-PLAN NOCTURNE D'IMMEUBLE HÔTELIER DORÉ & PHOTO GALERIE
+       ===================================================================== -->
+  <div id="scene-backdrop" aria-hidden="true">
+    <div id="wallpaper-layer">
+      <img id="custom-wallpaper-img" alt="Fond personnalisé" />
+      <svg id="default-hotel-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="goldFacade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2c1d0b" />
+            <stop offset="50%" stop-color="#1b1207" />
+            <stop offset="100%" stop-color="#0d0904" />
+          </linearGradient>
+          <linearGradient id="warmGlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#d97706" stop-opacity="0.65" />
+          </linearGradient>
+        </defs>
+        <!-- Étoiles & lune discrète -->
+        <circle cx="1180" cy="120" r="34" fill="#fef3c7" opacity="0.16" />
+        <circle cx="220" cy="110" r="2" fill="#fde68a" opacity="0.7" />
+        <circle cx="540" cy="80" r="1.8" fill="#fde68a" opacity="0.6" />
+        <circle cx="880" cy="145" r="2.2" fill="#fde68a" opacity="0.65" />
+        <!-- Tours latérales -->
+        <rect x="180" y="340" width="210" height="560" rx="8" fill="url(#goldFacade)" stroke="#f59e0b" stroke-opacity="0.35" />
+        <rect x="1050" y="310" width="220" height="590" rx="8" fill="url(#goldFacade)" stroke="#f59e0b" stroke-opacity="0.35" />
+        <!-- Immeuble hôtelier central doré -->
+        <rect x="430" y="180" width="580" height="720" rx="14" fill="url(#goldFacade)" stroke="#fbbf24" stroke-width="2" stroke-opacity="0.55" />
+        <!-- Couronne supérieure lumineuse -->
+        <rect x="460" y="156" width="520" height="24" rx="6" fill="url(#warmGlow)" opacity="0.85" />
+        <!-- Fenêtres éclairées en doré -->
+        <g id="hotel-windows-group" fill="url(#warmGlow)"></g>
+        <!-- Auvent entrée hôtel -->
+        <polygon points="560,770 880,770 920,805 520,805" fill="#f59e0b" opacity="0.85" />
+      </svg>
+    </div>
+    <div id="backdrop-scrim"></div>
+  </div>
+
+  <!-- =====================================================================
+       VUE DIRECTEUR DÉDIÉE (#dir=... / #directeur=...) — HISTORIQUE GRATUIT
+       ===================================================================== -->
+  <section id="director-standalone-view" aria-label="Historique Machine Directeur">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border-soft);padding-bottom:12px;margin-bottom:14px;">
+        <div>
+          <span id="dir-view-badge" class="badge b-trade">ACCÈS DIRECTEUR GRATUIT — HISTORIQUE MACHINE</span>
+          <h1 id="dir-view-title" style="font-size:20px;font-weight:900;margin-top:6px;">État &amp; Historique Équipement</h1>
+        </div>
+        <button type="button" class="btn btn-light btn-sm" onclick="exitDirectorStandaloneView()">
+          ← Retour à l'application
+        </button>
+      </div>
+      <div id="dir-view-content"></div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       APPLICATION PRINCIPALE
+       ===================================================================== -->
+  <div id="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-block">
+          <div class="brand-badge">GM</div>
+          <div>
+            <div class="brand-title">Gestion Maintenance</div>
+            <div class="brand-sub">
+              <span>Multi-métiers • QR &amp; PDF</span>
+              <span id="header-save-status" class="save-pill">● Sauvegarde prête</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" id="btn-top-save" class="btn btn-save btn-sm" onclick="manualSaveNow()">
+            💾 Enregistrer
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="switchSection('storage')">
+            🖼️ Fond &amp; Stockage
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openEquipmentModal()">
+            + Équipement
+          </button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Sections principales">
+        <button type="button" class="nav-tab active" data-tab="dashboard" onclick="switchSection('dashboard')">
+          Tableau de bord
+        </button>
+        <button type="button" class="nav-tab" data-tab="equipment" onclick="switchSection('equipment')">
+          Équipements (<span id="count-eq">0</span>)
+        </button>
+        <button type="button" class="nav-tab" data-tab="interventions" onclick="switchSection('interventions')">
+          Interventions (<span id="count-int">0</span>)
+        </button>
+        <button type="button" class="nav-tab" data-tab="handover" onclick="switchSection('handover')">
+          Passation (<span id="count-ho">0</span>)
+        </button>
+        <button type="button" class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
+          Stock (<span id="count-stk">0</span>)
+        </button>
+        <button type="button" class="nav-tab" data-tab="storage" onclick="switchSection('storage')">
+          Stockage &amp; Fond
+        </button>
+      </nav>
+    </header>
+
+    <main class="container main-content">
+      <!-- ===================================================================
+           ONGLET 1 : TABLEAU DE BORD & GRILLE D'ACCÈS RAPIDES
+           =================================================================== -->
+      <section id="sec-dashboard" class="section-view active">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+            <div>
+              <h2 style="font-size:18px;font-weight:900;">Accès rapides terrain</h2>
+              <p style="font-size:12px;color:var(--text-secondary);">
+                Électricité • Plomberie • CVC &amp; Froid • Incendie &amp; Sécurité • Bâtiment &amp; Divers
+              </p>
+            </div>
+            <button type="button" class="btn btn-save" onclick="manualSaveNow()">
+              💾 Enregistrer maintenant
+            </button>
+          </div>
+
+          <div class="grid-4">
+            <button type="button" class="btn btn-navy" onclick="openEquipmentModal()">
+              + Nouvel équipement
+            </button>
+            <button type="button" class="btn btn-primary" onclick="openInterventionModal()">
+              + Nouvelle intervention
+            </button>
+            <button type="button" class="btn btn-light" onclick="openStockModal()">
+              + Article stock
+            </button>
+            <button type="button" class="btn btn-light" onclick="switchSection('storage')">
+              💾 Sauvegarde &amp; Fond
+            </button>
+            <button type="button" class="btn btn-save" onclick="switchSection('handover')">
+              📋 Passation d'équipe
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="card-white">
+            <div class="kpi-lbl">Équipements</div>
+            <div id="kpi-eq" class="kpi-val">0</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi-lbl">Interventions</div>
+            <div id="kpi-int" class="kpi-val">0</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi-lbl">Articles en stock</div>
+            <div id="kpi-stk" class="kpi-val">0</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi-lbl">Dernière sauvegarde</div>
+            <div id="kpi-last-save" class="kpi-val" style="font-size:18px;margin-top:8px;">En attente</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Dernières interventions enregistrées</h3>
+          <div id="dash-recent-interventions"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           ONGLET 2 : PARC D'ÉQUIPEMENTS & QR CODE / PDF
+           =================================================================== -->
+      <section id="sec-equipment" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+            <div>
+              <h2 style="font-size:18px;font-weight:900;">Parc d'équipements</h2>
+              <p style="font-size:12px;color:var(--text-secondary);">
+                Générez l'étiquette QR, imprimez, téléchargez en PDF ou ouvrez l'historique Directeur.
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openEquipmentModal()">
+              + Ajouter un équipement
+            </button>
+          </div>
+
+          <div class="grid-3">
+            <input type="text" id="eq-search" class="input" placeholder="Rechercher par nom, réf ou zone..." oninput="renderEquipment()" />
+            <select id="eq-filter-trade" class="select" onchange="renderEquipment()">
+              <option value="">Tous les métiers</option>
+              <option value="Électricité">Électricité</option>
+              <option value="Plomberie">Plomberie</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
+              <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
+              <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
+            </select>
+            <select id="eq-filter-status" class="select" onchange="renderEquipment()">
+              <option value="">Tous les états</option>
+              <option value="Opérationnel">Opérationnel</option>
+              <option value="En maintenance">En maintenance</option>
+              <option value="En panne">En panne</option>
+              <option value="Hors service">Hors service</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="equipment-list" class="grid-2"></div>
+      </section>
+
+      <!-- ===================================================================
+           ONGLET 3 : FICHES D'INTERVENTION
+           =================================================================== -->
+      <section id="sec-interventions" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <h2 style="font-size:18px;font-weight:900;">Fiches d'intervention</h2>
+              <p style="font-size:12px;color:var(--text-secondary);">
+                Chaque fiche met à jour automatiquement la date de dernière intervention de l'équipement lié.
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openInterventionModal()">
+              + Nouvelle intervention
+            </button>
+          </div>
+        </div>
+
+        <div id="interventions-list" class="grid-2"></div>
+      </section>
+
+      <!-- ===================================================================
+           ONGLET 4 : STOCK PIÈCES DÉTACHÉES (SANS PRIX)
+           =================================================================== -->
+      <section id="sec-stock" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="font-size:18px;font-weight:900;">Stock pièces &amp; fournitures</h2>
+          <p id="stock-period-info" style="font-size:12px;color:var(--text-secondary);margin:4px 0 12px;"></p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openStockModal()">+ Nouvel article</button>
+            <button type="button" class="btn btn-navy btn-sm" onclick="openMovementModal()">↔ Entrée / Sortie</button>
+            <button type="button" class="btn btn-save btn-sm" onclick="downloadStockPdf()">📄 PDF État du stock</button>
+            <button type="button" class="btn btn-light btn-sm" onclick="openStockQrModal()">⬛ QR Stock équipe</button>
+            <button type="button" class="btn btn-save btn-sm" onclick="shareLowStockWhatsApp()">📲 Stock bas WhatsApp</button>
+            <button type="button" class="btn btn-light btn-sm" onclick="openClosureModal()">🗓️ Clôturer le mois</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">État général (initial + entrées − sorties = final)</h3>
+          <div id="stock-state-box"></div>
+        </div>
+
+        <div id="stock-list" class="grid-3" style="margin-bottom:16px;"></div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Mouvements de la période</h3>
+          <div id="stock-movements"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Clôtures précédentes</h3>
+          <div id="stock-closures"></div>
+        </div>
+      </section>
+
+      <section id="sec-handover" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <h2 style="font-size:18px;font-weight:900;">Passation d'équipe</h2>
+              <p style="font-size:12px;color:var(--text-secondary);">Postes 7h–15h, 10h–18h, 15h–23h, 18h–02h. La fiche reprend les points non terminés de la passation précédente, les pannes et les interventions en cours.</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openHandoverModal()">+ Nouvelle passation</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Points en suspens (dernière passation)</h3>
+          <div id="handover-open-box"></div>
+        </div>
+
+        <div id="handover-list" class="grid-2"></div>
+      </section>
+
+      <!-- ===================================================================
+           ONGLET 5 : STOCKAGE TÉLÉPHONE, DIAGNOSTIC & FOND D'ÉCRAN
+           =================================================================== -->
+      <section id="sec-storage" class="section-view">
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <h2 style="font-size:16px;font-weight:900;margin-bottom:8px;">Sauvegarde &amp; Diagnostic Téléphone</h2>
+            <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+              Enregistrement automatique sur chaque modification, fermeture ou changement d'onglet, plus double écriture <strong>localStorage</strong> + <strong>IndexedDB</strong> + <strong>window.name</strong>.
+            </p>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+              <button type="button" class="btn btn-save" onclick="manualSaveNow()">
+                💾 Enregistrer maintenant
+              </button>
+              <button type="button" class="btn btn-navy" onclick="exportJsonBackup()">
+                ⬇ Exporter (.json)
+              </button>
+              <label class="btn btn-light" style="cursor:pointer;">
+                ⬆ Importer (.json)
+                <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)" />
+              </label>
+              <button type="button" class="btn btn-danger" onclick="clearAllDataImmediate()">
+                🗑️ Tout vider (0 donnée)
+              </button>
+            </div>
+
+            <div id="storage-diagnostics-box" class="card-white" style="font-size:12px;line-height:1.6;"></div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:16px;font-weight:900;margin-bottom:8px;">Fond d'écran &amp; Lien Directeur</h2>
+            <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+              Importez une photo depuis votre galerie (compressée automatiquement en local), réglez l'opacité et définissez l'URL de base pour le QR Directeur.
+            </p>
+
+            <div class="field-group">
+              <label class="field-label">Photo depuis la galerie (compressée en local)</label>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <label class="btn btn-light btn-sm" style="cursor:pointer;">
+                  🖼️ Choisir une photo
+                  <input type="file" id="wallpaper-file-input" accept="image/*" style="display:none;" onchange="handleWallpaperUpload(event)" />
+                </label>
+                <button type="button" class="btn btn-light btn-sm" onclick="resetWallpaperDefault()">
+                  ↺ Immeuble hôtelier doré
+                </button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="wallpaper-opacity-slider">
+                Opacité du fond : <span id="wallpaper-opacity-label">65%</span>
+              </label>
+              <input type="range" id="wallpaper-opacity-slider" min="10" max="100" value="65" style="width:100%;" oninput="updateWallpaperOpacity(this.value)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="director-base-url-input">
+                URL de base du lien QR Directeur (optionnel)
+              </label>
+              <input type="text" id="director-base-url-input" class="input" placeholder="Laissez vide pour utiliser l'adresse courante" onchange="updateDirectorBaseUrl(this.value)" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       BARRE RAPIDE MOBILE FIXE AVEC BOUTON CENTRAL "+"
+       ===================================================================== -->
+  <div class="mobile-quickbar" aria-label="Accès rapide mobile">
+    <button type="button" class="mq-btn" onclick="switchSection('equipment')">
+      <span>🏗️</span>
+      <span>Parc</span>
+    </button>
+    <button type="button" class="mq-btn" onclick="switchSection('interventions')">
+      <span>🛠️</span>
+      <span>Travaux</span>
+    </button>
+    <button type="button" class="mq-plus" title="Nouvel équipement" onclick="openEquipmentModal()">
+      +
+    </button>
+    <button type="button" class="mq-btn" onclick="switchSection('stock')">
+      <span>📦</span>
+      <span>Stock</span>
+    </button>
+    <button type="button" class="mq-btn" onclick="switchSection('handover')">
+      <span>📋</span>
+      <span>Passation</span>
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       MODALE ÉQUIPEMENT
+       ===================================================================== -->
+  <div id="modal-equipment" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eq-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="eq-modal-title" class="modal-title">Nouvel équipement</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-equipment')">✕</button>
+      </div>
+      <form id="form-equipment" class="modal-body" onsubmit="saveEquipment(event)">
+        <input type="hidden" id="eq-edit-id" />
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="eq-code">Référence / Code machine *</label>
+            <input type="text" id="eq-code" class="input" required placeholder="Ex: CHBF1, TGBT-02" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="eq-name">Nom de la machine *</label>
+            <input type="text" id="eq-name" class="input" required placeholder="Ex: Chambre froide positive" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="eq-trade">Corps de métier *</label>
+            <select id="eq-trade" class="select" required>
+              <option value="Électricité">Électricité</option>
+              <option value="Plomberie">Plomberie</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
+              <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
+              <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="eq-zone">Zone / Localisation *</label>
+            <input type="text" id="eq-zone" class="input" required placeholder="Ex: RDC, Chaufferie, Étage 2" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="eq-status">État actuel *</label>
+            <select id="eq-status" class="select" required>
+              <option value="Opérationnel">Opérationnel</option>
+              <option value="En maintenance">En maintenance</option>
+              <option value="En panne">En panne</option>
+              <option value="Hors service">Hors service</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="eq-last-date">Date dernière intervention (si aucune fiche liée)</label>
+            <input type="date" id="eq-last-date" class="input" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="eq-notes">Notes techniques</label>
+            <input type="text" id="eq-notes" class="input" placeholder="Repères, consignes, modèle..." />
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-equipment')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer l'équipement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE QR CODE, IMPRESSION, PDF & HISTORIQUE DIRECTEUR
+       ===================================================================== -->
+  <div id="modal-qr" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="qr-modal-title" class="modal-title">Étiquette QR Code &amp; Historique</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-qr')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <button type="button" class="btn btn-navy btn-sm" onclick="printCurrentQrLabel()">
+                🖨️ Imprimer
+              </button>
+              <button type="button" class="btn btn-save btn-sm" onclick="downloadQRPdf(currentQRMachineId)">
+                📄 Télécharger PDF
+              </button>
+              <button type="button" class="btn btn-light btn-sm" onclick="copyDirectorLinkForCurrent()">
+                🔗 Copier lien Directeur
+              </button>
+            </div>
+
+            <div id="printable-qr-zone" class="qr-label-preview">
+              <div class="qr-label-banner">
+                <span>GESTION MAINTENANCE</span>
+                <span id="qr-lbl-code">REF</span>
+              </div>
+              <div id="qr-lbl-name" style="font-size:14px;font-weight:900;color:var(--text-main);">Équipement</div>
+              <div id="qr-lbl-meta" style="font-size:11px;color:var(--text-secondary);margin-top:2px;">Métier • Zone</div>
+              <div id="qr-lbl-status-box" style="margin:8px 0;padding:7px 10px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border-soft);font-size:11px;text-align:left;">
+                <div><strong>État :</strong> <span id="qr-lbl-status">Opérationnel</span></div>
+                <div><strong>Dernière intervention :</strong> <span id="qr-lbl-last-date">Aucune</span></div>
+              </div>
+              <canvas id="qr-canvas" width="180" height="180"></canvas>
+              <div style="font-size:11px;font-weight:800;color:var(--text-main);margin-top:4px;">
+                Scanner pour consulter l'historique machine
+              </div>
+              <div id="qr-lbl-url" style="font-size:10px;color:var(--text-muted);word-break:break-all;margin-top:3px;"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">
+              Aperçu Historique Directeur (Machine &amp; Interventions)
+            </div>
+            <div id="qr-director-preview" class="card-white" style="max-height:420px;overflow-y:auto;font-size:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE INTERVENTION
+       ===================================================================== -->
+  <div id="modal-intervention" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="int-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="int-modal-title" class="modal-title">Nouvelle fiche d'intervention</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-intervention')">✕</button>
+      </div>
+      <form id="form-intervention" class="modal-body" onsubmit="saveIntervention(event)">
+        <input type="hidden" id="int-edit-id" />
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="int-code">Code fiche *</label>
+            <input type="text" id="int-code" class="input" required placeholder="Ex: INT-001" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="int-date">Date *</label>
+            <input type="date" id="int-date" class="input" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="int-status">Statut *</label>
+            <select id="int-status" class="select" required>
+              <option value="Terminée">Terminée</option>
+              <option value="En cours">En cours</option>
+              <option value="Planifiée">Planifiée</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="int-machine">Équipement concerné</label>
+            <select id="int-machine" class="select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="int-trade">Corps de métier *</label>
+            <select id="int-trade" class="select" required>
+              <option value="Électricité">Électricité</option>
+              <option value="Plomberie">Plomberie</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
+              <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
+              <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="int-priority">Priorité</label>
+            <select id="int-priority" class="select">
+              <option value="Normale">Normale</option>
+              <option value="Urgente">Urgente</option>
+              <option value="Basse">Basse</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="int-zone">Zone</label>
+            <input type="text" id="int-zone" class="input" placeholder="Ex: Cuisine centrale" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="int-tech">Technicien</label>
+            <input type="text" id="int-tech" class="input" list="team-list" placeholder="Nom du technicien" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="int-desc">Description de l'intervention *</label>
+          <textarea id="int-desc" class="textarea" required placeholder="Travaux effectués, diagnostic, réglages..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="int-parts">Pièces utilisées / sorties</label>
+          <input type="text" id="int-parts" class="input" placeholder="Ex: 1x Thermostat, 2m câble 2.5mm²" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-intervention')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer l'intervention</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE STOCK PIÈCE DÉTACHÉE (SANS PRIX)
+       ===================================================================== -->
+  <div id="modal-stock" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stk-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="stk-modal-title" class="modal-title">Article de stock</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-stock')">✕</button>
+      </div>
+      <form id="form-stock" class="modal-body" onsubmit="saveStockItem(event)">
+        <input type="hidden" id="stk-edit-id" />
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="stk-ref">Référence *</label>
+            <input type="text" id="stk-ref" class="input" required placeholder="Ex: REL-24V" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stk-name">Désignation *</label>
+            <input type="text" id="stk-name" class="input" required placeholder="Ex: Relais industriel 24V" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="stk-kind">Type</label>
+            <select id="stk-kind" class="select">
+              <option value="Pièce">Pièce détachée</option>
+              <option value="Fourniture">Fourniture</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stk-trade">Corps de métier</label>
+            <select id="stk-trade" class="select">
+              <option value="Électricité">Électricité</option>
+              <option value="Plomberie">Plomberie</option>
+              <option value="CVC & Froid">Chauffage / CVC &amp; Froid</option>
+              <option value="Incendie & Sécurité">Incendie &amp; Sécurité</option>
+              <option value="Bâtiment & Divers">Bâtiment &amp; Divers</option>
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Sonorisation & soirées">Sonorisation &amp; soirées</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stk-unit">Unité</label>
+            <input type="text" id="stk-unit" class="input" placeholder="pièce, m, L, boîte" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="stk-qty">Quantité en stock *</label>
+            <input type="number" id="stk-qty" class="input" min="0" step="0.01" required value="1" />
+            <div id="stk-qty-help" style="font-size:11px;color:var(--text-muted);margin-top:3px;"></div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stk-min">Seuil alerte stock bas</label>
+            <input type="number" id="stk-min" class="input" min="0" step="0.01" value="2" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stk-loc">Emplacement</label>
+            <input type="text" id="stk-loc" class="input" placeholder="Étagère, armoire…" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-stock')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer l'article</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE ENTRÉE / SORTIE -->
+  <div id="modal-movement" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mv-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="mv-modal-title" class="modal-title">Entrée / Sortie de stock</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-movement')">✕</button>
+      </div>
+      <form id="form-movement" class="modal-body" onsubmit="saveMovement(event)">
+        <div class="field-group">
+          <label class="field-label" for="mv-item">Article *</label>
+          <select id="mv-item" class="select" required></select>
+        </div>
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="mv-type">Mouvement *</label>
+            <select id="mv-type" class="select">
+              <option value="out">Sortie (utilisé)</option>
+              <option value="in">Entrée (réception)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mv-qty">Quantité *</label>
+            <input type="number" id="mv-qty" class="input" min="0.01" step="0.01" required value="1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mv-date">Date</label>
+            <input type="date" id="mv-date" class="input" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="mv-tech">Technicien</label>
+            <input type="text" id="mv-tech" class="input" list="team-list" placeholder="Nom" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mv-note">Intervention / motif</label>
+            <input type="text" id="mv-note" class="input" list="mv-int-list" placeholder="Ex: INT-004" />
+            <datalist id="mv-int-list"></datalist>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-movement')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CLÔTURE MENSUELLE -->
+  <div id="modal-closure" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cl-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="cl-modal-title" class="modal-title">Clôturer le mois (inventaire)</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-closure')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="closure-period-label" style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;"></p>
+        <p style="font-size:12px;margin-bottom:10px;">Saisissez le comptage réel. Le stock compté devient le <strong>stock initial</strong> de la nouvelle période.</p>
+        <div id="closure-lines"></div>
+        <div class="field-group">
+          <label class="field-label" for="closure-newstart">Début de la nouvelle période</label>
+          <input type="date" id="closure-newstart" class="input" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-closure')">Annuler</button>
+          <button type="button" class="btn btn-save" onclick="confirmClosure()">Valider la clôture</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE QR STOCK -->
+  <div id="modal-stock-qr" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sqr-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="sqr-modal-title" class="modal-title">QR Stock pour l'équipe</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-stock-qr')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Le technicien scanne ce QR : un lien s'ouvre et affiche le stock disponible. Le QR est une photo du stock à l'instant de sa création : régénérez-le après les mouvements importants.</p>
+        <canvas id="stock-qr-canvas" width="180" height="180"></canvas>
+        <p id="stock-qr-info" style="font-size:12px;font-weight:700;text-align:center;margin:6px 0 10px;"></p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+          <button type="button" class="btn btn-save btn-sm" onclick="downloadStockQrOnlyPdf()">📄 PDF du QR (à imprimer)</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="downloadStockPdf()">📄 PDF État + QR</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="copyStockLink()">🔗 Copier le lien</button>
+        </div>
+        <div id="stock-qr-url" style="font-size:10px;color:var(--text-muted);word-break:break-all;margin-top:10px;max-height:60px;overflow:hidden;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE PASSATION -->
+  <div id="modal-handover" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ho-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="ho-modal-title" class="modal-title">Nouvelle passation</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-handover')">✕</button>
+      </div>
+      <form id="form-handover" class="modal-body" onsubmit="saveHandover(event)">
+        <input type="hidden" id="ho-edit-id" />
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="ho-date">Date</label>
+            <input type="date" id="ho-date" class="input" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ho-from">Poste sortant</label>
+            <select id="ho-from" class="select"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ho-to">Poste entrant</label>
+            <select id="ho-to" class="select"></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="ho-author">Rédigé par *</label>
+            <input type="text" id="ho-author" class="input" list="team-list" required placeholder="Nom" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ho-receiver">Pour (équipe entrante)</label>
+            <input type="text" id="ho-receiver" class="input" list="team-list" placeholder="Ex: Ahmed" />
+          </div>
+        </div>
+
+        <h4 style="font-size:13px;font-weight:800;margin:6px 0 8px;">Pannes et points en suspens</h4>
+        <div id="ho-items"></div>
+        <button type="button" class="btn btn-light btn-sm" onclick="addHandoverItem()">+ Ajouter un point</button>
+
+        <h4 style="font-size:13px;font-weight:800;margin:16px 0 8px;">Rapport par domaine</h4>
+        <div id="ho-domains"></div>
+
+        <div class="field-group" style="margin-top:14px;">
+          <label class="field-label" for="ho-notes">Consignes pour l'équipe suivante</label>
+          <textarea id="ho-notes" class="textarea"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ho-safety">Risques et sécurité</label>
+          <textarea id="ho-safety" class="textarea" placeholder="Zone interdite, équipement consigné…"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ho-return">Retour du poste (à remplir en fin de poste)</label>
+          <textarea id="ho-return" class="textarea" placeholder="Incidents, ce qui a été fait, matériel à vérifier…"></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-handover')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer la passation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE PRISE EN CHARGE -->
+  <div id="modal-ack" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ack-modal-title">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="ack-modal-title" class="modal-title">Prise en charge</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-ack')">✕</button>
+      </div>
+      <form class="modal-body" onsubmit="confirmAck(event)">
+        <input type="hidden" id="ack-id" />
+        <div class="field-group">
+          <label class="field-label" for="ack-name">Qui prend en charge ? *</label>
+          <input type="text" id="ack-name" class="input" list="team-list" required placeholder="Nom" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-ack')">Annuler</button>
+          <button type="submit" class="btn btn-save">Confirmer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <datalist id="team-list"></datalist>
+
+  <!-- Conteneur Toast + Bouton Annuler (6s) -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // 1. ÉTAT INITIAL VIERGE (0 ÉQUIPEMENT, 0 INTERVENTION, 0 STOCK)
+    // =========================================================================
+    const STORAGE_KEY = 'gestion_maintenance_v4_data';
+    const WINDOW_NAME_PREFIX = 'GM_V4_STATE:';
+    const IDB_NAME = 'GestionMaintenanceDB';
+    const IDB_STORE = 'appStateStore';
+    const IDB_RECORD_KEY = 'currentState';
+
+    function createEmptyState() {
+      return {
+        machines: [],
+        interventions: [],
+        stock: [],
+        movements: [],
+        closures: [],
+        handovers: [],
+        settings: {
+          stockPeriodStart: '',
+          wallpaperDataUrl: '',
+          wallpaperOpacity: 65,
+          directorBaseUrl: '',
+          lastSavedAt: ''
+        }
+      };
+    }
+
+    let state = createEmptyState();
+    let currentQRMachineId = null;
+    let idbDbInstance = null;
+    let lastDeletedRecord = null;
+    let undoTimerId = null;
+
+    // =========================================================================
+    // 2. DOUBLE PERSISTANCE ROBUSTE (localStorage + IndexedDB + window.name)
+    // =========================================================================
+    function openIndexedDb() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) {
+          resolve(null);
+          return;
+        }
+        if (idbDbInstance) {
+          resolve(idbDbInstance);
+          return;
+        }
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = (ev) => {
+            idbDbInstance = ev.target.result;
+            resolve(idbDbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function writeStateToIndexedDb(payloadJson) {
+      const db = await openIndexedDb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          store.put(payloadJson, IDB_RECORD_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    async function readStateFromIndexedDb() {
+      const db = await openIndexedDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get(IDB_RECORD_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function writeWindowNameMirror(payloadJson) {
+      try {
+        if (payloadJson.length < 1800000) {
+          window.name = WINDOW_NAME_PREFIX + payloadJson;
+        }
+      } catch (err) {
+        // Ignorer si window.name restreint
+      }
+    }
+
+    function readWindowNameMirror() {
+      try {
+        if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+          return window.name.slice(WINDOW_NAME_PREFIX.length);
+        }
+      } catch (err) {
+        // Ignorer
+      }
+      return null;
+    }
+
+    function normalizeLoadedState(rawObj) {
+      const base = createEmptyState();
+      if (!rawObj || typeof rawObj !== 'object') return base;
+      return {
+        machines: Array.isArray(rawObj.machines) ? rawObj.machines : [],
+        interventions: Array.isArray(rawObj.interventions) ? rawObj.interventions : [],
+        stock: (Array.isArray(rawObj.stock) ? rawObj.stock : []).map(it => (it && it.initQty === undefined ? { ...it, initQty: Number(it.qty) || 0 } : it)),
+        movements: Array.isArray(rawObj.movements) ? rawObj.movements : [],
+        closures: Array.isArray(rawObj.closures) ? rawObj.closures : [],
+        handovers: Array.isArray(rawObj.handovers) ? rawObj.handovers : [],
+        settings: {
+          stockPeriodStart: (rawObj.settings && typeof rawObj.settings.stockPeriodStart === 'string') ? rawObj.settings.stockPeriodStart : '',
+          wallpaperDataUrl: (rawObj.settings && typeof rawObj.settings.wallpaperDataUrl === 'string') ? rawObj.settings.wallpaperDataUrl : '',
+          wallpaperOpacity: (rawObj.settings && typeof rawObj.settings.wallpaperOpacity === 'number') ? rawObj.settings.wallpaperOpacity : 65,
+          directorBaseUrl: (rawObj.settings && typeof rawObj.settings.directorBaseUrl === 'string') ? rawObj.settings.directorBaseUrl : '',
+          lastSavedAt: (rawObj.settings && typeof rawObj.settings.lastSavedAt === 'string') ? rawObj.settings.lastSavedAt : ''
+        }
+      };
+    }
+
+    function formatTimeHHMM(dateObj = new Date()) {
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function persistAllData(options = {}) {
+      const now = new Date();
+      const hhmm = formatTimeHHMM(now);
+      if (options.stampTime !== false) {
+        state.settings.lastSavedAt = hhmm;
+      }
+
+      const serialized = JSON.stringify(state);
+      let lsOk = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+        lsOk = true;
+      } catch (err) {
+        lsOk = false;
+      }
+
+      writeWindowNameMirror(serialized);
+      writeStateToIndexedDb(serialized);
+
+      updateSaveStatusBadge(hhmm, lsOk);
+      renderAllViews();
+
+      if (options.showConfirmation) {
+        const totalItems = state.machines.length + state.interventions.length + state.stock.length;
+        showToast(`Enregistré à ${hhmm} (${totalItems} élément(s) : ${state.machines.length} eq., ${state.interventions.length} int., ${state.stock.length} stk.)`);
+      }
+      return lsOk;
+    }
+
+    function manualSaveNow() {
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function updateSaveStatusBadge(hhmm, ok = true) {
+      const pill = document.getElementById('header-save-status');
+      const kpi = document.getElementById('kpi-last-save');
+      if (pill) {
+        pill.textContent = ok ? `● Sauvegardé ${hhmm || ''}` : `● Mémoire active ${hhmm || ''}`;
+      }
+      if (kpi) {
+        kpi.textContent = hhmm || 'Vierge';
+      }
+    }
+
+    async function loadPersistedStateOnStartup() {
+      let lsRaw = null;
+      try {
+        lsRaw = localStorage.getItem(STORAGE_KEY);
+      } catch (err) {
+        lsRaw = null;
+      }
+
+      let idbRaw = await readStateFromIndexedDb();
+      let wnRaw = readWindowNameMirror();
+
+      const candidates = [lsRaw, idbRaw, wnRaw].filter(Boolean);
+      for (const raw of candidates) {
+        try {
+          const parsed = JSON.parse(raw);
+          const norm = normalizeLoadedState(parsed);
+          const countNorm = norm.machines.length + norm.interventions.length + norm.stock.length;
+          const countCur = state.machines.length + state.interventions.length + state.stock.length;
+          if (countNorm > 0 || norm.settings.lastSavedAt || norm.settings.wallpaperDataUrl || norm.settings.directorBaseUrl) {
+            state = norm;
+            if (countNorm >= countCur) {
+              try {
+                if (!lsRaw) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              } catch (e) {}
+              writeWindowNameMirror(JSON.stringify(state));
+              await writeStateToIndexedDb(JSON.stringify(state));
+              break;
+            }
+          }
+        } catch (err) {
+          // Passer au candidat suivant
+        }
+      }
+
+      applyWallpaperSettings();
+      const dirInput = document.getElementById('director-base-url-input');
+      if (dirInput) dirInput.value = state.settings.directorBaseUrl || '';
+      if (state.settings.lastSavedAt) {
+        updateSaveStatusBadge(state.settings.lastSavedAt, true);
+      }
+      renderAllViews();
+    }
+
+    async function refreshStorageDiagnostics() {
+      const box = document.getElementById('storage-diagnostics-box');
+      if (!box) return;
+
+      let lsCount = 'Vide';
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          lsCount = `${(p.machines || []).length} eq. / ${(p.interventions || []).length} int. / ${(p.stock || []).length} stk.`;
+        } else {
+          lsCount = '0 élément (vierge)';
+        }
+      } catch (e) {
+        lsCount = 'Indisponible';
+      }
+
+      let idbCount = 'Vérification...';
+      const idbRaw = await readStateFromIndexedDb();
+      if (idbRaw) {
+        try {
+          const p = JSON.parse(idbRaw);
+          idbCount = `${(p.machines || []).length} eq. / ${(p.interventions || []).length} int. / ${(p.stock || []).length} stk.`;
+        } catch (e) {
+          idbCount = 'Lecture impossible';
+        }
+      } else {
+        idbCount = '0 élément (vierge)';
+      }
+
+      box.innerHTML = `
+        <div><strong>État mémoire :</strong> ${state.machines.length} équipement(s), ${state.interventions.length} intervention(s), ${state.stock.length} pièce(s)</div>
+        <div><strong>localStorage :</strong> ${lsCount}</div>
+        <div><strong>IndexedDB :</strong> ${idbCount}</div>
+        <div><strong>Dernier enregistrement :</strong> ${state.settings.lastSavedAt || 'Aucun'}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. FOND NOCTURNE HÔTELIER DORÉ & IMPORT PHOTO GALERIE
+    // =========================================================================
+    function buildDefaultHotelWindows() {
+      const group = document.getElementById('hotel-windows-group');
+      if (!group || group.children.length > 0) return;
+      let rects = '';
+      for (let row = 0; row < 14; row++) {
+        const y = 215 + row * 38;
+        for (let col = 0; col < 12; col++) {
+          const x = 465 + col * 43;
+          if ((row + col) % 3 !== 0) {
+            rects += `<rect x="${x}" y="${y}" width="24" height="18" rx="3" opacity="${((row * 7 + col * 3) % 4 === 0) ? '0.35' : '0.88'}" />`;
+          }
+        }
+      }
+      for (let row = 0; row < 11; row++) {
+        const y = 370 + row * 42;
+        for (let col = 0; col < 4; col++) {
+          rects += `<rect x="${205 + col * 42}" y="${y}" width="22" height="18" rx="3" opacity="0.72" />`;
+          rects += `<rect x="${1075 + col * 44}" y="${y - 25}" width="22" height="18" rx="3" opacity="0.72" />`;
+        }
+      }
+      group.innerHTML = rects;
+    }
+
+    function applyWallpaperSettings() {
+      const imgEl = document.getElementById('custom-wallpaper-img');
+      const svgEl = document.getElementById('default-hotel-svg');
+      const slider = document.getElementById('wallpaper-opacity-slider');
+      const label = document.getElementById('wallpaper-opacity-label');
+
+      const op = Number(state.settings.wallpaperOpacity ?? 65);
+      document.documentElement.style.setProperty('--wallpaper-opacity', String(Math.max(0.05, Math.min(1, op / 100))));
+      if (slider) slider.value = String(op);
+      if (label) label.textContent = `${op}%`;
+
+      if (state.settings.wallpaperDataUrl) {
+        if (imgEl) {
+          imgEl.src = state.settings.wallpaperDataUrl;
+          imgEl.style.display = 'block';
+        }
+        if (svgEl) svgEl.style.display = 'none';
+      } else {
+        if (imgEl) {
+          imgEl.removeAttribute('src');
+          imgEl.style.display = 'none';
+        }
+        if (svgEl) svgEl.style.display = 'block';
+      }
+    }
+
+    function updateWallpaperOpacity(val) {
+      state.settings.wallpaperOpacity = Number(val) || 65;
+      applyWallpaperSettings();
+      persistAllData({ stampTime: false });
+    }
+
+    function handleWallpaperUpload(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxSide = 1280;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) {
+              h = Math.round((h * maxSide) / w);
+              w = maxSide;
+            } else {
+              w = Math.round((w * maxSide) / h);
+              h = maxSide;
+            }
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          state.settings.wallpaperDataUrl = c.toDataURL('image/jpeg', 0.78);
+          applyWallpaperSettings();
+          persistAllData({ stampTime: true, showConfirmation: true });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function resetWallpaperDefault() {
+      state.settings.wallpaperDataUrl = '';
+      state.settings.wallpaperOpacity = 65;
+      applyWallpaperSettings();
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function updateDirectorBaseUrl(val) {
+      state.settings.directorBaseUrl = String(val || '').trim();
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION, MODALES & TOASTS AVEC BOUTON ANNULER (6 SECONDES)
+    // =========================================================================
+    function switchSection(secName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === secName);
+      });
+      document.querySelectorAll('.section-view').forEach(sec => {
+        sec.classList.remove('active');
+      });
+      const target = document.getElementById(`sec-${secName}`);
+      if (target) target.classList.add('active');
+
+      if (secName === 'storage') {
+        refreshStorageDiagnostics();
+      }
+      renderAllViews();
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function showToast(message, undoCallback = null) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (undoTimerId) {
+        clearTimeout(undoTimerId);
+        undoTimerId = null;
+      }
+
+      const item = document.createElement('div');
+      item.className = 'toast-item';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      item.appendChild(msgSpan);
+
+      if (typeof undoCallback === 'function') {
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.className = 'toast-undo-btn';
+        undoBtn.textContent = 'Annuler';
+        undoBtn.onclick = () => {
+          clearTimeout(undoTimerId);
+          undoTimerId = null;
+          container.innerHTML = '';
+          undoCallback();
+        };
+        item.appendChild(undoBtn);
+      }
+
+      container.appendChild(item);
+
+      undoTimerId = setTimeout(() => {
+        container.innerHTML = '';
+        lastDeletedRecord = null;
+      }, 6000);
+    }
+
+    // =========================================================================
+    // 5. ÉQUIPEMENTS, INTERVENTIONS, STOCK & SUPPRESSION IMMÉDIATE + ANNULER
+    // =========================================================================
+    function getLastInterventionDateForMachine(machine) {
+      if (!machine) return 'Aucune intervention';
+      const linked = state.interventions
+        .filter(i => i.machineId === machine.id && i.date)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      if (linked.length > 0) return linked[0].date;
+      if (machine.lastInterventionDate) return machine.lastInterventionDate;
+      return 'Aucune intervention';
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Opérationnel' || status === 'Terminée') return 'b-ok';
+      if (status === 'En maintenance' || status === 'En cours') return 'b-warn';
+      if (status === 'En panne') return 'b-err';
+      return 'b-off';
+    }
+
+    function openEquipmentModal(editId = null) {
+      document.getElementById('form-equipment').reset();
+      document.getElementById('eq-edit-id').value = editId || '';
+      if (editId) {
+        const m = state.machines.find(x => x.id === editId);
+        if (m) {
+          document.getElementById('eq-modal-title').textContent = `Modifier ${m.code}`;
+          document.getElementById('eq-code').value = m.code;
+          document.getElementById('eq-name').value = m.name;
+          document.getElementById('eq-trade').value = m.trade;
+          document.getElementById('eq-zone').value = m.zone;
+          document.getElementById('eq-status').value = m.status;
+          document.getElementById('eq-last-date').value = m.lastInterventionDate || '';
+          document.getElementById('eq-notes').value = m.notes || '';
+        }
+      } else {
+        document.getElementById('eq-modal-title').textContent = 'Nouvel équipement';
+      }
+      openModal('modal-equipment');
+    }
+
+    function saveEquipment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('eq-edit-id').value;
+      const payload = {
+        code: document.getElementById('eq-code').value.trim().toUpperCase(),
+        name: document.getElementById('eq-name').value.trim(),
+        trade: document.getElementById('eq-trade').value,
+        zone: document.getElementById('eq-zone').value.trim(),
+        status: document.getElementById('eq-status').value,
+        lastInterventionDate: document.getElementById('eq-last-date').value || '',
+        notes: document.getElementById('eq-notes').value.trim()
+      };
+
+      if (editId) {
+        const idx = state.machines.findIndex(x => x.id === editId);
+        if (idx !== -1) state.machines[idx] = { ...state.machines[idx], ...payload };
+      } else {
+        state.machines.unshift({
+          id: 'eq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...payload
+        });
+      }
+
+      closeModal('modal-equipment');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function deleteEquipmentInstant(id) {
+      const idx = state.machines.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const [removed] = state.machines.splice(idx, 1);
+      lastDeletedRecord = { type: 'machine', item: removed, index: idx };
+      persistAllData({ stampTime: true, showConfirmation: false });
+
+      showToast(`Équipement "${removed.code}" supprimé`, () => {
+        if (lastDeletedRecord && lastDeletedRecord.type === 'machine') {
+          state.machines.splice(Math.min(lastDeletedRecord.index, state.machines.length), 0, lastDeletedRecord.item);
+          lastDeletedRecord = null;
+          persistAllData({ stampTime: true, showConfirmation: true });
+        }
+      });
+    }
+
+    function openInterventionModal(editId = null, preselectedMachineId = '') {
+      document.getElementById('form-intervention').reset();
+      document.getElementById('int-edit-id').value = editId || '';
+      document.getElementById('int-date').value = localIso();
+
+      const sel = document.getElementById('int-machine');
+      sel.innerHTML = `<option value="">-- Aucun équipement lié --</option>` +
+        state.machines.map(m => `<option value="${m.id}">${escapeHtml(m.code)} — ${escapeHtml(m.name)}</option>`).join('');
+
+      if (preselectedMachineId) {
+        sel.value = preselectedMachineId;
+      }
+
+      if (editId) {
+        const item = state.interventions.find(x => x.id === editId);
+        if (item) {
+          document.getElementById('int-modal-title').textContent = `Modifier ${item.code}`;
+          document.getElementById('int-code').value = item.code;
+          document.getElementById('int-date').value = item.date;
+          document.getElementById('int-status').value = item.status;
+          sel.value = item.machineId || '';
+          document.getElementById('int-trade').value = item.trade;
+          document.getElementById('int-priority').value = item.priority || 'Normale';
+          document.getElementById('int-zone').value = item.zone || '';
+          document.getElementById('int-tech').value = item.technician || '';
+          document.getElementById('int-desc').value = item.description;
+          document.getElementById('int-parts').value = item.parts || '';
+        }
+      } else {
+        document.getElementById('int-modal-title').textContent = 'Nouvelle fiche d\'intervention';
+        document.getElementById('int-code').value = `INT-${String(state.interventions.length + 1).padStart(3, '0')}`;
+      }
+      openModal('modal-intervention');
+    }
+
+    function saveIntervention(e) {
+      e.preventDefault();
+      const editId = document.getElementById('int-edit-id').value;
+      const machineId = document.getElementById('int-machine').value;
+      const linkedMachine = state.machines.find(m => m.id === machineId);
+
+      const payload = {
+        code: document.getElementById('int-code').value.trim().toUpperCase(),
+        date: document.getElementById('int-date').value,
+        status: document.getElementById('int-status').value,
+        machineId: machineId,
+        machineLabel: linkedMachine ? `${linkedMachine.code} — ${linkedMachine.name}` : '',
+        trade: document.getElementById('int-trade').value,
+        priority: document.getElementById('int-priority').value,
+        zone: document.getElementById('int-zone').value.trim() || (linkedMachine ? linkedMachine.zone : ''),
+        technician: document.getElementById('int-tech').value.trim(),
+        description: document.getElementById('int-desc').value.trim(),
+        parts: document.getElementById('int-parts').value.trim()
+      };
+
+      if (editId) {
+        const idx = state.interventions.findIndex(x => x.id === editId);
+        if (idx !== -1) state.interventions[idx] = { ...state.interventions[idx], ...payload };
+      } else {
+        state.interventions.unshift({
+          id: 'int-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...payload
+        });
+      }
+
+      if (linkedMachine && payload.date) {
+        if (!linkedMachine.lastInterventionDate || payload.date > linkedMachine.lastInterventionDate) {
+          linkedMachine.lastInterventionDate = payload.date;
+        }
+      }
+
+      closeModal('modal-intervention');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function deleteInterventionInstant(id) {
+      const idx = state.interventions.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const [removed] = state.interventions.splice(idx, 1);
+      lastDeletedRecord = { type: 'intervention', item: removed, index: idx };
+      persistAllData({ stampTime: true, showConfirmation: false });
+
+      showToast(`Intervention "${removed.code}" supprimée`, () => {
+        if (lastDeletedRecord && lastDeletedRecord.type === 'intervention') {
+          state.interventions.splice(Math.min(lastDeletedRecord.index, state.interventions.length), 0, lastDeletedRecord.item);
+          lastDeletedRecord = null;
+          persistAllData({ stampTime: true, showConfirmation: true });
+        }
+      });
+    }
+
+    // ---- utilitaires dates / nombres
+    function localIso(d = new Date()) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function fmtDateFr(iso) {
+      const p = String(iso || '').split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (iso || '-');
+    }
+    function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+    function fmtQty(n) { return String(round2(n)).replace('.', ','); }
+
+    // ---- stock : période, calcul initial + entrées - sorties = final
+    function getPeriodId() { return 'p' + state.closures.length; }
+    function getPeriodStart() {
+      if (!state.settings.stockPeriodStart) {
+        const d = new Date();
+        state.settings.stockPeriodStart = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+      }
+      return state.settings.stockPeriodStart;
+    }
+    function stockStats(item) {
+      if (item.initQty === undefined || item.initQty === null) item.initQty = Number(item.qty) || 0;
+      const pid = getPeriodId();
+      let inn = 0, out = 0;
+      state.movements.forEach(m => {
+        if (m.itemId === item.id && m.period === pid) {
+          if (m.type === 'in') inn += Number(m.qty) || 0; else out += Number(m.qty) || 0;
+        }
+      });
+      const init = round2(item.initQty);
+      inn = round2(inn); out = round2(out);
+      return { init, inn, out, final: round2(init + inn - out) };
+    }
+    function syncItemQty(item) { item.qty = stockStats(item).final; }
+    function stockStatusOf(item) {
+      const q = Number(item.qty) || 0;
+      if (q <= 0) return 'Rupture';
+      if (q <= Number(item.minQty ?? 2)) return 'Bas';
+      return 'OK';
+    }
+    function stockStatusBadge(st) {
+      return st === 'Rupture' ? 'b-err' : (st === 'Bas' ? 'b-warn' : 'b-ok');
+    }
+    function sortedStockItems() {
+      return state.stock.slice().sort((a, b) =>
+        String(a.trade || '').localeCompare(String(b.trade || ''), 'fr') ||
+        String(a.ref).localeCompare(String(b.ref), 'fr'));
+    }
+    function buildStockRows() {
+      return sortedStockItems().map(it => {
+        const s = stockStats(it);
+        return {
+          ref: it.ref, name: it.name, trade: it.trade || '', kind: it.kind || 'Pièce', unit: it.unit || '',
+          loc: it.loc || '', min: Number(it.minQty ?? 2), init: s.init, inn: s.inn, out: s.out, final: s.final,
+          status: stockStatusOf({ qty: s.final, minQty: it.minQty })
+        };
+      });
+    }
+
+    function addStockMovement(itemId, type, qty, opts = {}) {
+      const it = state.stock.find(x => x.id === itemId);
+      if (!it) return { ok: false, msg: 'Article introuvable' };
+      qty = round2(qty);
+      if (!(qty > 0)) return { ok: false, msg: 'Quantité invalide' };
+      if (type === 'out' && qty > round2(it.qty) + 1e-9 && !opts.force) {
+        return { ok: false, msg: `Stock insuffisant (${fmtQty(it.qty)} disponible)` };
+      }
+      state.movements.unshift({
+        id: 'mv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        itemId: it.id, ref: it.ref, name: it.name, unit: it.unit || '',
+        type, qty, date: opts.date || localIso(), time: formatTimeHHMM(),
+        note: opts.note || '', tech: opts.tech || '', period: getPeriodId()
+      });
+      syncItemQty(it);
+      return { ok: true, item: it };
+    }
+
+    // ---- articles
+    function openStockModal(editId = null) {
+      document.getElementById('form-stock').reset();
+      document.getElementById('stk-edit-id').value = editId || '';
+      if (editId) {
+        const item = state.stock.find(x => x.id === editId);
+        if (item) {
+          document.getElementById('stk-modal-title').textContent = `Modifier ${item.ref}`;
+          document.getElementById('stk-ref').value = item.ref;
+          document.getElementById('stk-name').value = item.name;
+          document.getElementById('stk-trade').value = item.trade || 'Électricité';
+          document.getElementById('stk-kind').value = item.kind || 'Pièce';
+          document.getElementById('stk-unit').value = item.unit || '';
+          document.getElementById('stk-loc').value = item.loc || '';
+          document.getElementById('stk-qty').value = item.qty;
+          document.getElementById('stk-min').value = item.minQty ?? 2;
+          document.getElementById('stk-qty-help').textContent = 'Modifier cette quantité crée un mouvement « Ajustement ».';
+        }
+      } else {
+        document.getElementById('stk-modal-title').textContent = 'Nouvel article (pièce ou fourniture)';
+        document.getElementById('stk-qty-help').textContent = 'Pour un nouvel article, c\'est le stock initial.';
+      }
+      openModal('modal-stock');
+    }
+
+    function saveStockItem(e) {
+      e.preventDefault();
+      const editId = document.getElementById('stk-edit-id').value;
+      const newQty = round2(Math.max(0, parseFloat(document.getElementById('stk-qty').value) || 0));
+      const payload = {
+        ref: document.getElementById('stk-ref').value.trim().toUpperCase(),
+        name: document.getElementById('stk-name').value.trim(),
+        trade: document.getElementById('stk-trade').value,
+        kind: document.getElementById('stk-kind').value,
+        unit: document.getElementById('stk-unit').value.trim(),
+        loc: document.getElementById('stk-loc').value.trim(),
+        minQty: Math.max(0, parseFloat(document.getElementById('stk-min').value) || 0)
+      };
+
+      if (editId) {
+        const idx = state.stock.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          const it = state.stock[idx];
+          Object.assign(it, payload);
+          const diff = round2(newQty - round2(it.qty));
+          if (diff !== 0) {
+            addStockMovement(it.id, diff > 0 ? 'in' : 'out', Math.abs(diff), { note: 'Ajustement manuel', force: true });
+          }
+        }
+      } else {
+        getPeriodStart();
+        state.stock.unshift({
+          id: 'stk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...payload, qty: newQty, initQty: newQty
+        });
+      }
+
+      closeModal('modal-stock');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function deleteStockInstant(id) {
+      const idx = state.stock.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const [removed] = state.stock.splice(idx, 1);
+      lastDeletedRecord = { type: 'stock', item: removed, index: idx };
+      persistAllData({ stampTime: true, showConfirmation: false });
+
+      showToast(`Article "${removed.ref}" supprimé`, () => {
+        if (lastDeletedRecord && lastDeletedRecord.type === 'stock') {
+          state.stock.splice(Math.min(lastDeletedRecord.index, state.stock.length), 0, lastDeletedRecord.item);
+          lastDeletedRecord = null;
+          persistAllData({ stampTime: true, showConfirmation: true });
+        }
+      });
+    }
+
+    // ---- mouvements (entrée / sortie)
+    function openMovementModal(itemId = '', type = 'out') {
+      if (state.stock.length === 0) {
+        showToast('Ajoutez d\'abord un article au stock');
+        return;
+      }
+      document.getElementById('form-movement').reset();
+      const sel = document.getElementById('mv-item');
+      sel.innerHTML = sortedStockItems().map(it =>
+        `<option value="${it.id}">${escapeHtml(it.ref)} — ${escapeHtml(it.name)} (${fmtQty(it.qty)} ${escapeHtml(it.unit || '')})</option>`
+      ).join('');
+      if (itemId) sel.value = itemId;
+      document.getElementById('mv-type').value = type;
+      document.getElementById('mv-date').value = localIso();
+      document.getElementById('mv-int-list').innerHTML = state.interventions.map(i => `<option value="${escapeHtml(i.code)}"></option>`).join('');
+      openModal('modal-movement');
+    }
+
+    function saveMovement(e) {
+      e.preventDefault();
+      const type = document.getElementById('mv-type').value;
+      const res = addStockMovement(
+        document.getElementById('mv-item').value,
+        type,
+        parseFloat(document.getElementById('mv-qty').value),
+        {
+          date: document.getElementById('mv-date').value || localIso(),
+          tech: document.getElementById('mv-tech').value.trim(),
+          note: document.getElementById('mv-note').value.trim()
+        }
+      );
+      if (!res.ok) { showToast(res.msg); return; }
+      closeModal('modal-movement');
+      persistAllData({ stampTime: true, showConfirmation: false });
+      showToast(`${type === 'out' ? 'Sortie' : 'Entrée'} enregistrée — ${res.item.ref} : reste ${fmtQty(res.item.qty)} ${res.item.unit || ''}`);
+    }
+
+    function deleteMovement(id) {
+      const idx = state.movements.findIndex(m => m.id === id);
+      if (idx === -1) return;
+      const [mv] = state.movements.splice(idx, 1);
+      const it = state.stock.find(x => x.id === mv.itemId);
+      if (it && mv.period === getPeriodId()) syncItemQty(it);
+      persistAllData({ stampTime: true, showConfirmation: false });
+      showToast('Mouvement supprimé', () => {
+        state.movements.splice(Math.min(idx, state.movements.length), 0, mv);
+        const it2 = state.stock.find(x => x.id === mv.itemId);
+        if (it2 && mv.period === getPeriodId()) syncItemQty(it2);
+        persistAllData({ stampTime: true, showConfirmation: true });
+      });
+    }
+
+    // ---- clôture mensuelle (inventaire du 1er du mois)
+    let closureOrder = [];
+    function defaultNextPeriodStart() {
+      const d = new Date();
+      if (d.getDate() <= 10) return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+      const n = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      return localIso(n);
+    }
+
+    function openClosureModal() {
+      if (state.stock.length === 0) { showToast('Aucun article à clôturer'); return; }
+      closureOrder = sortedStockItems().map(i => i.id);
+      document.getElementById('closure-period-label').textContent = `Période en cours : depuis le ${fmtDateFr(getPeriodStart())}`;
+      document.getElementById('closure-lines').innerHTML = closureOrder.map(id => {
+        const it = state.stock.find(x => x.id === id);
+        const s = stockStats(it);
+        return `
+          <div class="card-white" style="margin-bottom:8px;padding:10px 12px;">
+            <div style="font-size:13px;font-weight:800;">${escapeHtml(it.ref)} — ${escapeHtml(it.name)}</div>
+            <div style="font-size:11px;color:var(--text-secondary);margin:3px 0 6px;">
+              Initial ${fmtQty(s.init)} + entrées ${fmtQty(s.inn)} − sorties ${fmtQty(s.out)} = <strong>${fmtQty(s.final)} ${escapeHtml(it.unit || '')}</strong> (calculé)
+            </div>
+            <label class="field-label" for="closure-count-${it.id}" style="margin-bottom:3px;">Comptage réel</label>
+            <input type="number" step="0.01" min="0" id="closure-count-${it.id}" class="input" value="${s.final}" />
+          </div>`;
+      }).join('');
+      document.getElementById('closure-newstart').value = defaultNextPeriodStart();
+      openModal('modal-closure');
+    }
+
+    function confirmClosure() {
+      const snapshot = JSON.parse(JSON.stringify({
+        stock: state.stock, movements: state.movements, closures: state.closures, start: state.settings.stockPeriodStart
+      }));
+      const oldStart = getPeriodStart();
+      const newStart = document.getElementById('closure-newstart').value || defaultNextPeriodStart();
+      const lines = [];
+      closureOrder.forEach(id => {
+        const it = state.stock.find(x => x.id === id);
+        if (!it) return;
+        const s = stockStats(it);
+        const inp = document.getElementById('closure-count-' + id);
+        let counted = inp && inp.value !== '' ? round2(inp.value) : s.final;
+        if (!(counted >= 0)) counted = s.final;
+        lines.push({
+          ref: it.ref, name: it.name, trade: it.trade || '', kind: it.kind || 'Pièce', unit: it.unit || '',
+          min: Number(it.minQty ?? 2), init: s.init, inn: s.inn, out: s.out, final: s.final, counted: counted
+        });
+        it.initQty = counted;
+        it.qty = counted;
+      });
+      state.closures.unshift({
+        id: 'cl-' + Date.now(), periodStart: oldStart, closedAt: localIso(), newPeriodStart: newStart, lines
+      });
+      state.settings.stockPeriodStart = newStart;
+      closeModal('modal-closure');
+      persistAllData({ stampTime: true, showConfirmation: false });
+      showToast(`Période clôturée — nouveau départ le ${fmtDateFr(newStart)}`, () => {
+        state.stock = snapshot.stock;
+        state.movements = snapshot.movements;
+        state.closures = snapshot.closures;
+        state.settings.stockPeriodStart = snapshot.start;
+        persistAllData({ stampTime: true, showConfirmation: true });
+      });
+    }
+
+    // ---- lien / QR "Stock" (le technicien scanne et voit le stock)
+    const QR_STOCK_MAX = 760;
+
+    function bytesToB64Url(bytes) {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function b64UrlToBytes(str) {
+      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function encodeStockPayload(obj) {
+      const raw = new TextEncoder().encode(JSON.stringify(obj));
+      if (typeof CompressionStream === 'function') {
+        try {
+          const cs = new CompressionStream('deflate-raw');
+          const w = cs.writable.getWriter();
+          w.write(raw); w.close();
+          const buf = await new Response(cs.readable).arrayBuffer();
+          return 'z' + bytesToB64Url(new Uint8Array(buf));
+        } catch (err) { /* repli sans compression */ }
+      }
+      return 'r' + bytesToB64Url(raw);
+    }
+
+    async function decodeStockPayload(token) {
+      const mode = token.charAt(0);
+      const bytes = b64UrlToBytes(token.slice(1));
+      if (mode === 'z') {
+        const ds = new DecompressionStream('deflate-raw');
+        const w = ds.writable.getWriter();
+        w.write(bytes); w.close();
+        const buf = await new Response(ds.readable).arrayBuffer();
+        return JSON.parse(new TextDecoder().decode(buf));
+      }
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function stockBaseUrl() {
+      return (state.settings.directorBaseUrl || (window.location.origin + window.location.pathname)).replace(/#.*$/, '');
+    }
+
+    // Articles en alerte d'abord, puis les autres, autant que le QR peut en contenir
+    async function buildStockLink() {
+      const rows = buildStockRows();
+      const ordered = rows.filter(r => r.status !== 'OK').concat(rows.filter(r => r.status === 'OK'));
+      const cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+      const base = stockBaseUrl();
+      const make = async (n) => {
+        const payload = {
+          d: localIso(), t: rows.length,
+          i: ordered.slice(0, n).map(r => [r.ref, cut(r.name, 22), r.unit, r.final, r.min])
+        };
+        return base + '#stock=' + await encodeStockPayload(payload);
+      };
+      let lo = 0, hi = ordered.length, bestN = 0, bestUrl = await make(0);
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        const url = await make(mid);
+        if (url.length <= QR_STOCK_MAX) { bestN = mid; bestUrl = url; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      return { url: bestUrl, used: bestN, total: rows.length };
+    }
+
+    let lastStockLink = null;
+    async function openStockQrModal() {
+      if (state.stock.length === 0) { showToast('Ajoutez des articles avant de générer le QR'); return; }
+      openModal('modal-stock-qr');
+      const info = document.getElementById('stock-qr-info');
+      info.textContent = 'Génération du QR…';
+      lastStockLink = await buildStockLink();
+      drawQrMatrixOnCanvas(document.getElementById('stock-qr-canvas'), buildQrMatrix(lastStockLink.url));
+      info.textContent = lastStockLink.used < lastStockLink.total
+        ? `${lastStockLink.used} articles sur ${lastStockLink.total} dans le QR (alertes en priorité). L'état complet est dans le PDF.`
+        : `Les ${lastStockLink.total} articles sont dans le QR.`;
+      document.getElementById('stock-qr-url').textContent = lastStockLink.url;
+    }
+
+    function copyStockLink() {
+      if (!lastStockLink) return;
+      const ta = document.createElement('textarea');
+      ta.value = lastStockLink.url;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Lien Stock copié'); }
+      catch (e) { showToast('Copie impossible'); }
+      document.body.removeChild(ta);
+    }
+
+    function renderStockViewerHtml(data) {
+      const items = Array.isArray(data.i) ? data.i : [];
+      const total = Number(data.t) || items.length;
+      const rows = items.map(a => {
+        const q = Number(a[3]) || 0, min = Number(a[4]) || 0;
+        const st = q <= 0 ? 'Rupture' : (q <= min ? 'Bas' : 'OK');
+        return `<tr style="border-top:1px solid var(--border-soft);">
+          <td style="padding:7px 6px;font-weight:800;">${escapeHtml(a[0])}</td>
+          <td style="padding:7px 6px;">${escapeHtml(a[1])}</td>
+          <td style="padding:7px 6px;text-align:right;font-weight:900;">${escapeHtml(fmtQty(q))} <span style="font-weight:600;color:var(--text-muted);">${escapeHtml(a[2] || '')}</span></td>
+          <td style="padding:7px 6px;"><span class="badge ${stockStatusBadge(st)}">${st}</span></td>
+        </tr>`;
+      }).join('');
+      return `
+        <div class="card-white" style="margin-bottom:12px;font-size:12px;">
+          <strong>Stock au ${escapeHtml(fmtDateFr(data.d))}</strong> • ${items.length} article(s)${total > items.length ? ' affiché(s) sur ' + total + ' (alertes en premier)' : ''}
+        </div>
+        <div class="card-white" style="overflow-x:auto;padding:8px;">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead><tr style="text-align:left;color:var(--text-muted);font-size:11px;text-transform:uppercase;">
+              <th style="padding:6px;">Réf.</th><th style="padding:6px;">Désignation</th><th style="padding:6px;text-align:right;">Quantité</th><th style="padding:6px;">État</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    // ---- PDF (texte réel Helvetica) : état du stock ou clôture
+    function pdfEsc(str) {
+      return String(str == null ? '' : str).normalize('NFC')
+        .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2013\u2014\u2212]/g, '-').replace(/\u2026/g, '...')
+        .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '?')
+        .replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    }
+
+    function pdfAssemble(objs) {
+      let out = '%PDF-1.4\n';
+      const offs = [];
+      objs.forEach((body, i) => {
+        offs.push(out.length);
+        out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+      });
+      const xrefPos = out.length;
+      let xr = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      offs.forEach(o => { xr += String(o).padStart(10, '0') + ' 00000 n \n'; });
+      out += xr + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+      const bytes = new Uint8Array(out.length);
+      for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
+      return bytes;
+    }
+
+    function pdfTextWidth(s, size) {
+      let w = 0;
+      for (const ch of String(s)) {
+        w += /[0-9A-Za-z\u00C0-\u00FF]/.test(ch) ? 0.56 : (ch === ' ' || ch === ',' || ch === '.' || ch === ':' ? 0.28 : 0.4);
+      }
+      return w * size;
+    }
+
+    function buildStockPdfBytes(opts) {
+      const PW = 595, PH = 842, ML = 36, MR = 559, ROW = 15;
+      const pages = [];
+      let ops = [], y = 0;
+      const fmt = (n) => Number(n).toFixed(2);
+      const text = (x, yy, s, size, bold, right, gray) => {
+        const xx = right ? x - pdfTextWidth(s, size) : x;
+        ops.push(`${gray ? '0.35 g' : '0 g'} BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(xx)} ${fmt(yy)} Td (${pdfEsc(s)}) Tj ET`);
+      };
+      const rect = (x, yy, w, h, r, g, b) => ops.push(`${r} ${g} ${b} rg ${fmt(x)} ${fmt(yy)} ${fmt(w)} ${fmt(h)} re f`);
+      const cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '.' : t; };
+
+      const isClosure = opts.mode === 'closure';
+      const lastColTitle = isClosure ? 'Ecart' : 'Etat';
+
+      const tableHeader = () => {
+        rect(ML, y - 4, MR - ML, ROW, 0.12, 0.23, 0.54);
+        ops.push('1 g');
+        const yy = y;
+        const t = (x, s, right) => {
+          const xx = right ? x - pdfTextWidth(s, 8) : x;
+          ops.push(`1 g BT /F2 8 Tf ${fmt(xx)} ${fmt(yy)} Td (${pdfEsc(s)}) Tj ET`);
+        };
+        t(ML + 4, 'Reference'); t(104, 'Designation'); t(284, 'Unite');
+        t(358, 'Initial', true); t(403, 'Entrees', true); t(448, 'Sorties', true); t(493, 'Final', true);
+        t(503, lastColTitle);
+        y -= ROW + 2;
+      };
+
+      const newPage = (first) => {
+        if (ops.length) pages.push(ops);
+        ops = [];
+        y = first ? 690 : 800;
+        if (!first) {
+          text(ML, 815, opts.title + ' (suite)', 9, true, false, true);
+        }
+      };
+
+      // ----- page 1 : en-tête
+      ops = [];
+      text(ML, 800, opts.title, 17, true);
+      text(ML, 782, opts.subtitle, 9, false, false, true);
+      text(ML, 767, opts.summary, 10, true);
+      text(ML, 752, 'Stock final = stock initial + entrees - sorties', 8, false, false, true);
+      if (opts.qr) {
+        const size = 110, total = opts.qr.size + opts.qr.quietZone * 2, cell = size / total;
+        const qx = MR - size, qy = 822 - size;
+        ops.push('0 g');
+        for (let r = 0; r < opts.qr.size; r++) {
+          for (let c = 0; c < opts.qr.size; c++) {
+            if (opts.qr.grid[r][c]) {
+              ops.push(`${fmt(qx + (c + opts.qr.quietZone) * cell)} ${fmt(qy + size - (r + opts.qr.quietZone + 1) * cell)} ${fmt(cell)} ${fmt(cell)} re f`);
+            }
+          }
+        }
+        text(MR, qy - 8, 'Scanner : stock de l\'equipe', 7, false, true, true);
+      }
+      y = 700;
+      tableHeader();
+
+      let lastTrade = null;
+      opts.rows.forEach(r => {
+        if (r.trade !== lastTrade) {
+          if (y < 70) { newPage(false); tableHeader(); }
+          rect(ML, y - 4, MR - ML, ROW, 0.9, 0.92, 0.96);
+          text(ML + 4, y, r.trade || 'Divers', 8.5, true);
+          y -= ROW;
+          lastTrade = r.trade;
+        }
+        if (y < 50) { newPage(false); tableHeader(); }
+        if (!isClosure && r.status === 'Rupture') rect(ML, y - 4, MR - ML, ROW, 1, 0.86, 0.86);
+        else if (!isClosure && r.status === 'Bas') rect(ML, y - 4, MR - ML, ROW, 1, 0.95, 0.82);
+        text(ML + 4, y, cut(r.ref, 14), 8, true);
+        text(104, y, cut(r.name, 40), 8);
+        text(284, y, cut(r.unit, 8), 8, false, false, true);
+        text(358, y, fmtQty(r.init), 8, false, true);
+        text(403, y, fmtQty(r.inn), 8, false, true);
+        text(448, y, fmtQty(r.out), 8, false, true);
+        text(493, y, fmtQty(r.final), 8, true, true);
+        if (isClosure) {
+          const diff = round2(r.counted - r.final);
+          text(503, y, diff === 0 ? '0' : (diff > 0 ? '+' : '') + fmtQty(diff), 8, true);
+        } else {
+          text(503, y, r.status, 8, r.status !== 'OK');
+        }
+        ops.push('0.85 g ' + `${ML} ${fmt(y - 5)} ${MR - ML} 0.4 re f`);
+        y -= ROW;
+      });
+      if (opts.rows.length === 0) text(ML + 4, y, 'Aucun article en stock.', 9);
+      pages.push(ops);
+
+      // ----- assemblage
+      const n = pages.length;
+      const objs = [];
+      objs.push('<< /Type /Catalog /Pages 2 0 R >>');
+      const kids = pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ');
+      objs.push(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+      objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+      objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      pages.forEach((pageOps, i) => {
+        pageOps.push(`0.4 g BT /F1 8 Tf ${fmt(PW / 2 - 20)} 20 Td (Page ${i + 1} / ${n}) Tj ET`);
+        const stream = pageOps.join('\n');
+        objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+        objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+      });
+      return pdfAssemble(objs);
+    }
+
+    async function downloadStockPdf(closureId = null) {
+      let opts;
+      if (closureId) {
+        const cl = state.closures.find(c => c.id === closureId);
+        if (!cl) return;
+        opts = {
+          mode: 'closure',
+          title: 'Cloture de stock',
+          subtitle: `Periode du ${fmtDateFr(cl.periodStart)} (cloturee le ${fmtDateFr(cl.closedAt)}) - Gestion Maintenance`,
+          summary: `Articles : ${cl.lines.length}   Ecarts d'inventaire : ${cl.lines.filter(l => round2(l.counted - l.final) !== 0).length}`,
+          rows: cl.lines, qr: null
+        };
+      } else {
+        if (state.stock.length === 0) { showToast('Aucun article en stock'); return; }
+        const rows = buildStockRows();
+        const link = await buildStockLink();
+        opts = {
+          mode: 'state',
+          title: 'Etat du stock',
+          subtitle: `Periode depuis le ${fmtDateFr(getPeriodStart())} - edite le ${fmtDateFr(localIso())} a ${formatTimeHHMM()} - Gestion Maintenance`,
+          summary: `Articles : ${rows.length}   Stock bas : ${rows.filter(r => r.status === 'Bas').length}   Ruptures : ${rows.filter(r => r.status === 'Rupture').length}`,
+          rows, qr: buildQrMatrix(link.url)
+        };
+      }
+      const bytes = buildStockPdfBytes(opts);
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const name = closureId ? `Cloture_stock_${localIso()}.pdf` : `Etat_stock_${localIso()}.pdf`;
+      saveFileToDevice(name, blob).then(ok => { if (ok) showToast(`PDF prêt : ${name}`); });
+    }
+
+    function clearAllDataImmediate() {
+      const snapshot = JSON.parse(JSON.stringify(state));
+      state = createEmptyState();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      try {
+        window.name = '';
+      } catch (e) {}
+      writeStateToIndexedDb(JSON.stringify(state));
+      applyWallpaperSettings();
+      renderAllViews();
+      refreshStorageDiagnostics();
+
+      showToast('Toutes les données ont été vidées (0 donnée)', () => {
+        state = snapshot;
+        applyWallpaperSettings();
+        persistAllData({ stampTime: true, showConfirmation: true });
+      });
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      saveFileToDevice(`gestion_maintenance_${new Date().toISOString().slice(0, 10)}.json`, blob).then(ok => {
+        if (ok) showToast('Sauvegarde JSON exportée');
+      });
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = normalizeLoadedState(parsed);
+          applyWallpaperSettings();
+          persistAllData({ stampTime: true, showConfirmation: true });
+          refreshStorageDiagnostics();
+        } catch (err) {
+          showToast('Fichier JSON invalide');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // 6. QR CODE RÉEL + PDF
+    // =========================================================================
+    // =========================================================================
+    // 6a. VRAI ENCODEUR QR CODE (ISO 18004) — mode octets, correction L, versions 1-19
+    // =========================================================================
+    const QR_EC_L = [null,
+      [7,1,19,0,0],[10,1,34,0,0],[15,1,55,0,0],[20,1,80,0,0],[26,1,108,0,0],
+      [18,2,68,0,0],[20,2,78,0,0],[24,2,97,0,0],[30,2,116,0,0],[18,2,68,2,69],
+      [20,4,81,0,0],[24,2,92,2,93],[26,4,107,0,0],[30,3,115,1,116],[22,5,87,1,88],
+      [24,5,98,1,99],[28,1,107,5,108],[30,5,120,1,121],[28,3,113,4,114]
+    ];
+    const QR_ALIGN = [null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],
+      [6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90]];
+
+    const QR_EXP = new Array(512), QR_LOG = new Array(256);
+    (function () {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        QR_EXP[i] = x; QR_LOG[x] = i;
+        x <<= 1; if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) QR_EXP[i] = QR_EXP[i - 255];
+    })();
+
+    function qrGfMul(a, b) { return (a === 0 || b === 0) ? 0 : QR_EXP[QR_LOG[a] + QR_LOG[b]]; }
+
+    function qrRsGenerator(deg) {
+      let poly = [1];
+      for (let i = 0; i < deg; i++) {
+        const next = new Array(poly.length + 1).fill(0);
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= qrGfMul(poly[j], QR_EXP[i]);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+
+    function qrRsRemainder(data, ecLen) {
+      const gen = qrRsGenerator(ecLen);
+      const res = new Array(ecLen).fill(0);
+      for (const b of data) {
+        const factor = b ^ res.shift();
+        res.push(0);
+        if (factor !== 0) {
+          for (let i = 0; i < ecLen; i++) res[i] ^= qrGfMul(gen[i + 1], factor);
+        }
+      }
+      return res;
+    }
+
+    function qrBchFormat(data) {
+      let rem = data;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      return ((data << 10) | rem) ^ 0x5412;
+    }
+
+    function qrBchVersion(ver) {
+      let rem = ver;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      return (ver << 12) | rem;
+    }
+
+    function qrUtf8Bytes(text) {
+      return Array.from(new TextEncoder().encode(String(text)));
+    }
+
+    function qrPickVersion(byteLen) {
+      for (let v = 1; v <= 19; v++) {
+        const e = QR_EC_L[v];
+        const dataCw = e[1] * e[2] + e[3] * e[4];
+        const lenBits = v <= 9 ? 8 : 16;
+        if (4 + lenBits + byteLen * 8 <= dataCw * 8) return v;
+      }
+      return -1;
+    }
+
+    function qrMaskBit(mask, r, c) {
+      switch (mask) {
+        case 0: return (r + c) % 2 === 0;
+        case 1: return r % 2 === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+        case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+        default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+      }
+    }
+
+    function qrPenalty(g, n) {
+      let p = 0;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < n; i++) {
+          let run = 1;
+          for (let j = 1; j < n; j++) {
+            const a = pass ? g[j][i] : g[i][j];
+            const b = pass ? g[j - 1][i] : g[i][j - 1];
+            if (a === b) { run++; if (run === 5) p += 3; else if (run > 5) p += 1; }
+            else run = 1;
+          }
+          // motifs 1011101 0000 / 0000 1011101
+          for (let j = 0; j + 10 < n; j++) {
+            const get = (k) => (pass ? g[j + k][i] : g[i][j + k]);
+            const s = [0,1,2,3,4,5,6,7,8,9,10].map(get);
+            const pat = [1,0,1,1,1,0,1];
+            let m1 = true, m2 = true;
+            for (let k = 0; k < 7; k++) {
+              if ((s[k] ? 1 : 0) !== pat[k]) m1 = false;
+              if ((s[k + 4] ? 1 : 0) !== pat[k]) m2 = false;
+            }
+            if (m1 && !s[7] && !s[8] && !s[9] && !s[10]) p += 40;
+            if (m2 && !s[0] && !s[1] && !s[2] && !s[3]) p += 40;
+          }
+        }
+      }
+      for (let r = 0; r < n - 1; r++) {
+        for (let c = 0; c < n - 1; c++) {
+          const v = g[r][c];
+          if (v === g[r][c + 1] && v === g[r + 1][c] && v === g[r + 1][c + 1]) p += 3;
+        }
+      }
+      let dark = 0;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (g[r][c]) dark++;
+      p += Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+      return p;
+    }
+
+    function buildQrMatrix(text) {
+      const bytes = qrUtf8Bytes(text);
+      const ver = qrPickVersion(bytes.length);
+      if (ver < 0) throw new Error('QR trop long');
+      const e = QR_EC_L[ver];
+      const ecLen = e[0];
+      const dataCw = e[1] * e[2] + e[3] * e[4];
+      const size = ver * 4 + 17;
+
+      // --- flux de bits
+      const bits = [];
+      const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+      push(4, 4);
+      push(bytes.length, ver <= 9 ? 8 : 16);
+      bytes.forEach(b => push(b, 8));
+      const cap = dataCw * 8;
+      push(0, Math.min(4, cap - bits.length));
+      while (bits.length % 8) bits.push(0);
+      const cw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+        cw.push(v);
+      }
+      for (let pad = 0xec; cw.length < dataCw; pad ^= 0xec ^ 0x11) cw.push(pad);
+
+      // --- blocs + Reed-Solomon
+      const blocks = [];
+      let pos = 0;
+      for (let i = 0; i < e[1]; i++) { blocks.push(cw.slice(pos, pos + e[2])); pos += e[2]; }
+      for (let i = 0; i < e[3]; i++) { blocks.push(cw.slice(pos, pos + e[4])); pos += e[4]; }
+      const ecBlocks = blocks.map(b => qrRsRemainder(b, ecLen));
+      const maxLen = Math.max(...blocks.map(b => b.length));
+      const finalCw = [];
+      for (let i = 0; i < maxLen; i++) blocks.forEach(b => { if (i < b.length) finalCw.push(b[i]); });
+      for (let i = 0; i < ecLen; i++) ecBlocks.forEach(b => finalCw.push(b[i]));
+      const finalBits = [];
+      finalCw.forEach(b => { for (let i = 7; i >= 0; i--) finalBits.push((b >>> i) & 1); });
+
+      // --- motifs fixes
+      const base = Array.from({ length: size }, () => Array(size).fill(false));
+      const fn = Array.from({ length: size }, () => Array(size).fill(false));
+      const setFn = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) { base[r][c] = v; fn[r][c] = true; } };
+
+      const finder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+          const inside = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const dark = inside && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          setFn(r0 + r, c0 + c, dark);
+        }
+      };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+
+      for (let i = 8; i < size - 8; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+
+      const al = QR_ALIGN[ver];
+      for (const ar of al) for (const ac of al) {
+        if ((ar === 6 && ac === 6) || (ar === 6 && ac === al[al.length - 1]) || (ar === al[al.length - 1] && ac === 6)) continue;
+        for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+          setFn(ar + r, ac + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+        }
+      }
+
+      // zones réservées format / version
+      const resv = (r, c) => { if (!fn[r][c]) setFn(r, c, false); };
+      for (let i = 0; i < 9; i++) { resv(8, i); resv(i, 8); }
+      for (let i = 0; i < 8; i++) { resv(8, size - 1 - i); resv(size - 1 - i, 8); }
+      setFn(size - 8, 8, true); // module sombre
+
+      if (ver >= 7) {
+        const vi = qrBchVersion(ver);
+        for (let i = 0; i < 18; i++) {
+          const bit = ((vi >>> i) & 1) === 1;
+          const a = size - 11 + (i % 3), b = Math.floor(i / 3);
+          setFn(a, b, bit); setFn(b, a, bit);
+        }
+      }
+
+      // --- placement des données (zigzag)
+      const dataGrid = base.map(row => row.slice());
+      let bi = 0;
+      let up = true;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let k = 0; k < size; k++) {
+          const r = up ? size - 1 - k : k;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (fn[r][c]) continue;
+            dataGrid[r][c] = bi < finalBits.length ? finalBits[bi] === 1 : false;
+            bi++;
+          }
+        }
+        up = !up;
+      }
+
+      // --- masque + format
+      const writeFormat = (g, mask) => {
+        const f = qrBchFormat((1 << 3) | mask); // niveau L = 01
+        const bit = (i) => ((f >>> i) & 1) === 1;
+        for (let i = 0; i <= 5; i++) g[i][8] = bit(i);
+        g[7][8] = bit(6); g[8][8] = bit(7); g[8][7] = bit(8);
+        for (let i = 9; i < 15; i++) g[8][14 - i] = bit(i);
+        for (let i = 0; i < 8; i++) g[8][size - 1 - i] = bit(i);
+        for (let i = 8; i < 15; i++) g[size - 15 + i][8] = bit(i);
+        g[size - 8][8] = true;
+      };
+
+      let best = null, bestPen = Infinity;
+      for (let mask = 0; mask < 8; mask++) {
+        const g = dataGrid.map(row => row.slice());
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+          if (!fn[r][c] && qrMaskBit(mask, r, c)) g[r][c] = !g[r][c];
+        }
+        writeFormat(g, mask);
+        const pen = qrPenalty(g, size);
+        if (pen < bestPen) { bestPen = pen; best = g; }
+      }
+      return { size, grid: best, quietZone: 4, version: ver };
+    }
+
+    function buildDirectorPayloadForMachine(machine) {
+      const linked = state.interventions
+        .filter(i => i.machineId === machine.id)
+        .map(i => ({
+          code: i.code,
+          date: i.date,
+          status: i.status,
+          priority: i.priority || 'Normale',
+          zone: i.zone || machine.zone,
+          technician: i.technician || '',
+          description: i.description,
+          parts: i.parts || ''
+        }));
+
+      return {
+        code: machine.code,
+        name: machine.name,
+        trade: machine.trade,
+        zone: machine.zone,
+        status: machine.status,
+        lastInterventionDate: getLastInterventionDateForMachine(machine),
+        notes: machine.notes || '',
+        interventions: linked
+      };
+    }
+
+    function encodeDirectorUrl(payloadObj, base) {
+      const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return `${base}#dir=${b64}`;
+    }
+
+    const QR_MAX_CHARS = 500; // garde le QR lisible (version <= 15)
+
+    // Le QR embarque l'identité de la machine + les dernières interventions,
+    // réduites au besoin pour que le code reste scannable.
+    function buildDirectorUrlForMachine(machine) {
+      const base = (state.settings.directorBaseUrl || (window.location.origin + window.location.pathname)).replace(/#.*$/, '');
+      const full = buildDirectorPayloadForMachine(machine);
+      const total = full.interventions.length;
+      const sorted = full.interventions.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+      const attempts = [
+        { n: 3, d: 70, p: 30, z: true },
+        { n: 2, d: 50, p: 20, z: true },
+        { n: 1, d: 40, p: 0, z: false },
+        { n: 0, d: 0, p: 0, z: false }
+      ];
+      let url = '';
+      for (const at of attempts) {
+        const payload = {
+          code: full.code,
+          name: cut(full.name, 40),
+          trade: full.trade,
+          zone: cut(full.zone, 24),
+          status: full.status,
+          lastInterventionDate: full.lastInterventionDate,
+          notes: at.n >= 2 ? cut(full.notes, 40) : '',
+          interventions: sorted.slice(0, at.n).map(i => ({
+            code: i.code, date: i.date, status: i.status,
+            description: cut(i.description, at.d),
+            parts: at.p ? cut(i.parts, at.p) : ''
+          })),
+          total: total
+        };
+        const compact = {
+          c: payload.code, n: payload.name, t: payload.trade, z: payload.zone, s: payload.status,
+          l: payload.lastInterventionDate, o: payload.notes, T: payload.total,
+          i: payload.interventions.map(x => [x.code, x.date, x.status, x.description, x.parts])
+        };
+        url = encodeDirectorUrl(compact, base);
+        if (url.length <= QR_MAX_CHARS) return url;
+      }
+      return url;
+    }
+
+    function parseDirectorPayloadFromHash(hashStr) {
+      if (!hashStr) return null;
+      const clean = hashStr.replace(/^#/, '');
+      let rawB64 = '';
+      if (clean.startsWith('dir=')) rawB64 = decodeURIComponent(clean.slice(4));
+      else if (clean.startsWith('directeur=')) rawB64 = decodeURIComponent(clean.slice(10));
+      else return null;
+
+      try {
+        let b64 = rawB64.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        const obj = JSON.parse(jsonStr);
+        if (obj && obj.c !== undefined && obj.code === undefined) {
+          return {
+            code: obj.c, name: obj.n, trade: obj.t, zone: obj.z, status: obj.s,
+            lastInterventionDate: obj.l, notes: obj.o || '', total: obj.T,
+            interventions: (obj.i || []).map(a => ({
+              code: a[0], date: a[1], status: a[2], description: a[3], parts: a[4] || '', priority: 'Normale', zone: obj.z
+            }))
+          };
+        }
+        return obj;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function drawQrMatrixOnCanvas(canvas, matrixObj) {
+      const totalCells = matrixObj.size + matrixObj.quietZone * 2;
+      const scale = Math.max(4, Math.ceil(360 / totalCells));
+      const pxSize = totalCells * scale;
+      canvas.width = pxSize;
+      canvas.height = pxSize;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pxSize, pxSize);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < matrixObj.size; r++) {
+        for (let c = 0; c < matrixObj.size; c++) {
+          if (matrixObj.grid[r][c]) {
+            ctx.fillRect((c + matrixObj.quietZone) * scale, (r + matrixObj.quietZone) * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    function renderEquipmentQrCanvas(canvasOrId, eqOrId) {
+      const canvas = typeof canvasOrId === 'string' ? document.getElementById(canvasOrId) : canvasOrId;
+      const machine = typeof eqOrId === 'string'
+        ? state.machines.find(m => m.id === eqOrId)
+        : eqOrId;
+      if (!canvas || !machine) return null;
+      const qrUrl = buildDirectorUrlForMachine(machine);
+      const matrixObj = buildQrMatrix(qrUrl);
+      drawQrMatrixOnCanvas(canvas, matrixObj);
+      return { matrixObj, qrUrl };
+    }
+
+    function sanitizePdfText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    // Téléchargement : capacité "downloads" dans Claude, lien classique ailleurs (site hébergé)
+    async function saveFileToDevice(filename, blob) {
+      try {
+        if (window.claude && typeof window.claude.use === 'function') {
+          const dl = await Promise.race([
+            window.claude.use('downloads'),
+            new Promise(res => setTimeout(() => res(null), 1500))
+          ]);
+          if (dl) {
+            try {
+              await dl.save({ filename, data: blob });
+              return true;
+            } catch (err) {
+              if (err && err.code === 'declined') return false;
+              if (err && err.code === 'host_unavailable') {
+                showToast('Téléchargement impossible ici : ouvrez le fichier HTML dans Chrome');
+                return false;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      return true;
+    }
+
+    function buildQrOnlyPdfBytes(matrixObj) {
+      const pageW = 290, pageH = 290, qrBoxSize = 230;
+      const qrBoxX = Math.round((pageW - qrBoxSize) / 2);
+      const qrBoxBottomY = Math.round((pageH - qrBoxSize) / 2);
+      const pad = 10;
+      const innerSize = qrBoxSize - pad * 2;
+      const totalCells = matrixObj.size + matrixObj.quietZone * 2;
+      const cellPt = innerSize / totalCells;
+      const qrStartX = qrBoxX + pad;
+      const qrTopY = qrBoxBottomY + pad + innerSize;
+      const ops = [
+        'q',
+        '1 1 1 rg 0 0 ' + pageW + ' ' + pageH + ' re f',
+        '1 1 1 rg 0.06 0.09 0.16 RG 1.5 w ' + qrBoxX + ' ' + qrBoxBottomY + ' ' + qrBoxSize + ' ' + qrBoxSize + ' re B',
+        '0 0 0 rg'
+      ];
+      for (let r = 0; r < matrixObj.size; r++) {
+        for (let c = 0; c < matrixObj.size; c++) {
+          if (matrixObj.grid[r][c]) {
+            const x = qrStartX + (c + matrixObj.quietZone) * cellPt;
+            const y = qrTopY - (r + matrixObj.quietZone + 1) * cellPt;
+            ops.push(`${x.toFixed(2)} ${y.toFixed(2)} ${cellPt.toFixed(2)} ${cellPt.toFixed(2)} re f`);
+          }
+        }
+      }
+      ops.push('Q');
+      const stream = ops.join('\n');
+      return pdfAssemble([
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Contents 4 0 R >>`,
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+      ]);
+    }
+
+    function downloadQRPdf(eqId) {
+      const machine = state.machines.find(m => m.id === eqId) || state.machines.find(m => m.id === currentQRMachineId);
+      if (!machine) {
+        showToast('Équipement introuvable pour le PDF');
+        return;
+      }
+      const matrixObj = buildQrMatrix(buildDirectorUrlForMachine(machine));
+      const blob = new Blob([buildQrOnlyPdfBytes(matrixObj)], { type: 'application/pdf' });
+      const safeCode = (machine.code || 'MACHINE').replace(/[^a-zA-Z0-9_-]/g, '_');
+      saveFileToDevice(`QR_${safeCode}.pdf`, blob).then(ok => {
+        if (ok) showToast(`PDF prêt : QR_${safeCode}.pdf`);
+      });
+    }
+
+    function downloadStockQrOnlyPdf() {
+      if (!lastStockLink) return;
+      const blob = new Blob([buildQrOnlyPdfBytes(buildQrMatrix(lastStockLink.url))], { type: 'application/pdf' });
+      saveFileToDevice('QR_Stock.pdf', blob).then(ok => { if (ok) showToast('PDF prêt : QR_Stock.pdf'); });
+    }
+
+    function downloadEquipmentQrPdf(eqId) {
+      return downloadQRPdf(eqId);
+    }
+
+    function openQrModal(machineId) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m) return;
+      currentQRMachineId = machineId;
+
+      const lastDate = getLastInterventionDateForMachine(m);
+      const dirUrl = buildDirectorUrlForMachine(m);
+
+      document.getElementById('qr-modal-title').textContent = `QR Code & Historique — ${m.code}`;
+      document.getElementById('qr-lbl-code').textContent = m.code;
+      document.getElementById('qr-lbl-name').textContent = m.name;
+      document.getElementById('qr-lbl-meta').textContent = `${m.trade} • ${m.zone}`;
+      document.getElementById('qr-lbl-status').textContent = m.status;
+      document.getElementById('qr-lbl-last-date').textContent = lastDate;
+      document.getElementById('qr-lbl-url').textContent = dirUrl;
+
+      renderEquipmentQrCanvas('qr-canvas', m);
+
+      const payload = buildDirectorPayloadForMachine(m);
+      document.getElementById('qr-director-preview').innerHTML = buildDirectorReportHtml(payload);
+
+      openModal('modal-qr');
+    }
+
+    function printCurrentQrLabel() {
+      if (!currentQRMachineId) return;
+      renderEquipmentQrCanvas('qr-canvas', currentQRMachineId);
+      setTimeout(() => window.print(), 80);
+    }
+
+    function copyDirectorLinkForCurrent() {
+      const m = state.machines.find(x => x.id === currentQRMachineId);
+      if (!m) return;
+      const url = buildDirectorUrlForMachine(m);
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Lien Directeur copié dans le presse-papiers');
+      } catch (e) {
+        showToast('Lien prêt : ' + url.slice(0, 48) + '...');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 7. VUE DIRECTEUR (#dir=... / #directeur=...) — HISTORIQUE MACHINE
+    // =========================================================================
+    function buildDirectorReportHtml(data) {
+      const ints = Array.isArray(data.interventions) ? data.interventions : [];
+      const intsHtml = ints.length === 0
+        ? `<div class="empty-box" style="padding:18px;"><div class="empty-desc" style="margin:0;">Aucune intervention enregistrée sur cet équipement.</div></div>`
+        : ints.map(i => `
+          <div class="card-white" style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>${escapeHtml(i.code || 'INT')} • ${escapeHtml(i.date || '-')}</strong>
+              <span class="badge ${getStatusBadgeClass(i.status)}">${escapeHtml(i.status || 'Terminée')}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+              Priorité : <strong>${escapeHtml(i.priority || 'Normale')}</strong> • Zone : ${escapeHtml(i.zone || '-')} ${i.technician ? '• Tech : ' + escapeHtml(i.technician) : ''}
+            </div>
+            <div style="margin-top:6px;color:var(--text-main);">${escapeHtml(i.description || '')}</div>
+            ${i.parts ? `<div style="margin-top:4px;font-size:11px;color:var(--text-secondary);"><strong>Pièces :</strong> ${escapeHtml(i.parts)}</div>` : ''}
+          </div>
+        `).join('');
+
+      return `
+        <div class="card-white" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:var(--navy);">RÉFÉRENCE : ${escapeHtml(data.code || '')}</div>
+              <div style="font-size:17px;font-weight:900;margin-top:2px;">${escapeHtml(data.name || 'Équipement')}</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(data.trade || '')} • Zone : ${escapeHtml(data.zone || '')}</div>
+            </div>
+            <span class="badge ${getStatusBadgeClass(data.status)}">${escapeHtml(data.status || 'Opérationnel')}</span>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);font-size:12px;">
+            <strong>Dernière intervention :</strong> ${escapeHtml(data.lastInterventionDate || 'Aucune intervention')}
+            ${data.notes ? `<div style="margin-top:4px;color:var(--text-secondary);"><strong>Notes :</strong> ${escapeHtml(data.notes)}</div>` : ''}
+          </div>
+        </div>
+        <h4 style="font-size:13px;font-weight:800;margin-bottom:8px;">Dernières interventions (${ints.length}${(Number(data.total) > ints.length) ? ' sur ' + Number(data.total) : ''})</h4>
+        ${(Number(data.total) > ints.length) ? '<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Le QR affiche un résumé. L\'historique complet est dans l\'application.</div>' : ''}
+        ${intsHtml}
+      `;
+    }
+
+    function showStandalone(title, badge, html) {
+      document.getElementById('dir-view-title').textContent = title;
+      document.getElementById('dir-view-badge').textContent = badge;
+      document.getElementById('dir-view-content').innerHTML = html;
+      document.getElementById('director-standalone-view').classList.add('active');
+      document.getElementById('app-shell').style.display = 'none';
+      const mb = document.querySelector('.mobile-quickbar');
+      if (mb) mb.style.display = 'none';
+    }
+
+    function checkAndHandleDirectorHash() {
+      const hash = window.location.hash || '';
+      const dirSec = document.getElementById('director-standalone-view');
+      const appShell = document.getElementById('app-shell');
+      const mobileBar = document.querySelector('.mobile-quickbar');
+
+      if (hash === '#stock=live') {
+        showStandalone('Stock disponible', 'STOCK PIÈCES & FOURNITURES', '<div class="empty-desc">Chargement…</div>');
+        if (window.gmLoadLive) window.gmLoadLive('stock');
+        return true;
+      }
+      if (hash.startsWith('#m=')) {
+        showStandalone('Équipement', 'HISTORIQUE MACHINE', '<div class="empty-desc">Chargement…</div>');
+        if (window.gmLoadLive) window.gmLoadLive('machine', decodeURIComponent(hash.slice(3)));
+        return true;
+      }
+
+      if (hash.startsWith('#stock=')) {
+        showStandalone('Stock disponible', 'STOCK PIÈCES & FOURNITURES', '<div class="empty-desc">Chargement…</div>');
+        decodeStockPayload(decodeURIComponent(hash.slice(7))).then(data => {
+          document.getElementById('dir-view-content').innerHTML = renderStockViewerHtml(data);
+        }).catch(() => {
+          document.getElementById('dir-view-content').innerHTML = '<div class="empty-box"><div class="empty-desc" style="margin:0;">Lien Stock illisible.</div></div>';
+        });
+        return true;
+      }
+
+      const parsed = parseDirectorPayloadFromHash(hash);
+      if (parsed && (parsed.code || parsed.name)) {
+        showStandalone(`${parsed.code || ''} — ${parsed.name || 'Équipement'}`, 'ACCÈS DIRECTEUR GRATUIT — HISTORIQUE MACHINE', buildDirectorReportHtml(parsed));
+        return true;
+      }
+      if (dirSec) dirSec.classList.remove('active');
+      if (appShell) appShell.style.display = 'block';
+      if (mobileBar) mobileBar.style.display = 'flex';
+      return false;
+    }
+
+    function exitDirectorStandaloneView() {
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (e) {
+        window.location.hash = '';
+      }
+      checkAndHandleDirectorHash();
+    }
+
+    // =========================================================================
+    // 8. RENDU DES VUES (TABLEAU DE BORD, ÉQUIPEMENTS, INTERVENTIONS, STOCK)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAllViews() {
+      document.getElementById('count-eq').textContent = state.machines.length;
+      document.getElementById('count-int').textContent = state.interventions.length;
+      document.getElementById('count-stk').textContent = state.stock.length;
+
+      document.getElementById('kpi-eq').textContent = state.machines.length;
+      document.getElementById('kpi-int').textContent = state.interventions.length;
+      document.getElementById('kpi-stk').textContent = state.stock.length;
+
+      renderDashboardRecent();
+      renderEquipment();
+      renderInterventions();
+      renderStock();
+      renderHandovers();
+    }
+
+    function renderDashboardRecent() {
+      const box = document.getElementById('dash-recent-interventions');
+      if (!box) return;
+      if (state.interventions.length === 0) {
+        box.innerHTML = `
+          <div class="empty-box" style="padding:22px;">
+            <div class="empty-title">Aucune intervention enregistrée</div>
+            <div class="empty-desc">Ajoutez un équipement ou créez une fiche d'intervention pour démarrer.</div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openInterventionModal()">+ Nouvelle intervention</button>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = state.interventions.slice(0, 5).map(i => `
+        <div class="card-white" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(i.code)}</strong> • ${escapeHtml(i.date)} • <span class="badge b-trade">${escapeHtml(i.trade)}</span>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">${escapeHtml(i.description)}</div>
+          </div>
+          <span class="badge ${getStatusBadgeClass(i.status)}">${escapeHtml(i.status)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderEquipment() {
+      const container = document.getElementById('equipment-list');
+      if (!container) return;
+
+      const q = (document.getElementById('eq-search')?.value || '').trim().toLowerCase();
+      const tradeFilter = document.getElementById('eq-filter-trade')?.value || '';
+      const statusFilter = document.getElementById('eq-filter-status')?.value || '';
+
+      const filtered = state.machines.filter(m => {
+        const matchQ = !q ||
+          String(m.code).toLowerCase().includes(q) ||
+          String(m.name).toLowerCase().includes(q) ||
+          String(m.zone).toLowerCase().includes(q);
+        const matchTrade = !tradeFilter || m.trade === tradeFilter;
+        const matchStatus = !statusFilter || m.status === statusFilter;
+        return matchQ && matchTrade && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box" style="grid-column:1/-1;">
+            <div class="empty-title">Aucun équipement dans le parc</div>
+            <div class="empty-desc">Ajoutez votre premier équipement pour générer son QR code et télécharger son PDF.</div>
+            <button type="button" class="btn btn-primary" onclick="openEquipmentModal()">+ Ajouter un équipement</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(m => {
+        const lastDate = getLastInterventionDateForMachine(m);
+        const intCount = state.interventions.filter(i => i.machineId === m.id).length;
+        return `
+          <div class="card-white">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div>
+                <span class="badge" style="background:var(--navy-dark);color:#fff;">${escapeHtml(m.code)}</span>
+                <span class="badge b-trade">${escapeHtml(m.trade)}</span>
+                <h3 style="font-size:15px;font-weight:900;margin-top:6px;">${escapeHtml(m.name)}</h3>
+              </div>
+              <span class="badge ${getStatusBadgeClass(m.status)}">${escapeHtml(m.status)}</span>
+            </div>
+
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--surface-subtle);">
+              <div>📍 <strong>Zone :</strong> ${escapeHtml(m.zone)}</div>
+              <div style="margin-top:3px;">🗓️ <strong>Dernière intervention :</strong> ${escapeHtml(lastDate)} (${intCount} fiche(s))</div>
+              ${m.notes ? `<div style="margin-top:3px;">📝 ${escapeHtml(m.notes)}</div>` : ''}
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
+              <button type="button" class="btn btn-navy btn-sm" onclick="openQrModal('${m.id}')">
+                ⬛ QR &amp; Historique
+              </button>
+              <button type="button" class="btn btn-save btn-sm" onclick="downloadQRPdf('${m.id}')">
+                📄 PDF QR
+              </button>
+              <button type="button" class="btn btn-light btn-sm" onclick="openInterventionModal(null, '${m.id}')">
+                + Intervention
+              </button>
+              <button type="button" class="btn btn-save btn-sm" onclick="shareBreakdownWhatsApp('${m.id}')">
+                📲 WhatsApp
+              </button>
+              <button type="button" class="btn btn-light btn-sm" onclick="openEquipmentModal('${m.id}')">
+                Modifier
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteEquipmentInstant('${m.id}')">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInterventions() {
+      const container = document.getElementById('interventions-list');
+      if (!container) return;
+
+      if (state.interventions.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box" style="grid-column:1/-1;">
+            <div class="empty-title">Aucune fiche d'intervention</div>
+            <div class="empty-desc">Créez une fiche d'intervention pour suivre vos opérations par métier.</div>
+            <button type="button" class="btn btn-primary" onclick="openInterventionModal()">+ Nouvelle intervention</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.interventions.map(i => `
+        <div class="card-white">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong>${escapeHtml(i.code)}</strong> • <span style="font-size:12px;color:var(--text-muted);">${escapeHtml(i.date)}</span>
+              <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="badge b-trade">${escapeHtml(i.trade)}</span>
+                <span class="badge ${getStatusBadgeClass(i.status)}">${escapeHtml(i.status)}</span>
+                <span class="badge b-off">${escapeHtml(i.priority || 'Normale')}</span>
+              </div>
+            </div>
+          </div>
+
+          <p style="font-size:13px;margin-top:8px;color:var(--text-main);">${escapeHtml(i.description)}</p>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;">
+            ${i.machineLabel ? `<div>⚙️ <strong>Équipement :</strong> ${escapeHtml(i.machineLabel)}</div>` : ''}
+            ${i.zone ? `<div>📍 <strong>Zone :</strong> ${escapeHtml(i.zone)}</div>` : ''}
+            ${i.technician ? `<div>👷 <strong>Technicien :</strong> ${escapeHtml(i.technician)}</div>` : ''}
+            ${i.parts ? `<div>🔩 <strong>Pièces :</strong> ${escapeHtml(i.parts)}</div>` : ''}
+          </div>
+
+          <div style="display:flex;gap:6px;margin-top:10px;">
+            <button type="button" class="btn btn-save btn-sm" onclick="shareInterventionWhatsApp('${i.id}')">📲 WhatsApp</button>
+            <button type="button" class="btn btn-light btn-sm" onclick="openInterventionModal('${i.id}')">Modifier</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteInterventionInstant('${i.id}')">Supprimer</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ---- affichage
+    function renderStock() {
+      renderStockHeader();
+      renderStockState();
+      renderStockCards();
+      renderStockMovements();
+      renderStockClosures();
+    }
+
+    function renderStockHeader() {
+      const box = document.getElementById('stock-period-info');
+      if (!box) return;
+      const rows = buildStockRows();
+      box.innerHTML = `Période en cours depuis le <strong>${fmtDateFr(getPeriodStart())}</strong> • ${rows.length} article(s) • ` +
+        `<span class="badge b-warn">${rows.filter(r => r.status === 'Bas').length} bas</span> ` +
+        `<span class="badge b-err">${rows.filter(r => r.status === 'Rupture').length} rupture</span>`;
+    }
+
+    function renderStockState() {
+      const box = document.getElementById('stock-state-box');
+      if (!box) return;
+      const rows = buildStockRows();
+      if (rows.length === 0) {
+        box.innerHTML = '<div class="empty-desc" style="margin:0;">Aucun article. Ajoutez vos pièces et fournitures pour voir l\'état général.</div>';
+        return;
+      }
+      let html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px;">' +
+        '<thead><tr style="text-align:left;color:var(--text-muted);font-size:10px;text-transform:uppercase;">' +
+        '<th style="padding:6px;">Réf.</th><th style="padding:6px;">Désignation</th>' +
+        '<th style="padding:6px;text-align:right;">Initial</th><th style="padding:6px;text-align:right;">Entrées</th>' +
+        '<th style="padding:6px;text-align:right;">Sorties</th><th style="padding:6px;text-align:right;">Final</th><th style="padding:6px;">État</th></tr></thead><tbody>';
+      let lastTrade = null;
+      rows.forEach(r => {
+        if (r.trade !== lastTrade) {
+          html += `<tr><td colspan="7" style="padding:6px;background:var(--surface-muted);font-weight:800;font-size:11px;">${escapeHtml(r.trade || 'Divers')}</td></tr>`;
+          lastTrade = r.trade;
+        }
+        html += `<tr style="border-top:1px solid var(--border-soft);">
+          <td style="padding:6px;font-weight:800;">${escapeHtml(r.ref)}</td>
+          <td style="padding:6px;">${escapeHtml(r.name)}${r.kind === 'Fourniture' ? ' <span class="badge b-off">fourniture</span>' : ''}</td>
+          <td style="padding:6px;text-align:right;">${fmtQty(r.init)}</td>
+          <td style="padding:6px;text-align:right;color:var(--emerald);">+${fmtQty(r.inn)}</td>
+          <td style="padding:6px;text-align:right;color:var(--red);">−${fmtQty(r.out)}</td>
+          <td style="padding:6px;text-align:right;font-weight:900;">${fmtQty(r.final)} <span style="font-weight:600;color:var(--text-muted);">${escapeHtml(r.unit)}</span></td>
+          <td style="padding:6px;"><span class="badge ${stockStatusBadge(r.status)}">${r.status}</span></td></tr>`;
+      });
+      box.innerHTML = html + '</tbody></table></div>';
+    }
+
+    function renderStockCards() {
+      const container = document.getElementById('stock-list');
+      if (!container) return;
+
+      if (state.stock.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box" style="grid-column:1/-1;">
+            <div class="empty-title">Aucun article en stock</div>
+            <div class="empty-desc">Ajoutez vos pièces détachées et fournitures pour suivre initial, entrées, sorties et final.</div>
+            <button type="button" class="btn btn-primary" onclick="openStockModal()">+ Nouvel article</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sortedStockItems().map(item => {
+        const s = stockStats(item);
+        const st = stockStatusOf({ qty: s.final, minQty: item.minQty });
+        return `
+          <div class="card-white">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <span class="badge" style="background:var(--navy-dark);color:#fff;">${escapeHtml(item.ref)}</span>
+                <span class="badge b-trade">${escapeHtml(item.trade || '')}</span>
+                <span class="badge b-off">${escapeHtml(item.kind || 'Pièce')}</span>
+                <h3 style="font-size:14px;font-weight:900;margin-top:6px;">${escapeHtml(item.name)}</h3>
+                ${item.loc ? `<div style="font-size:11px;color:var(--text-muted);">📍 ${escapeHtml(item.loc)}</div>` : ''}
+              </div>
+              <span class="badge ${stockStatusBadge(st)}">${st === 'OK' ? 'OK' : (st === 'Bas' ? 'Stock bas' : 'Rupture')}</span>
+            </div>
+
+            <div style="margin-top:12px;padding:8px 10px;border-radius:10px;background:var(--surface-subtle);">
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-secondary);">
+                <span>Initial <strong>${fmtQty(s.init)}</strong></span>
+                <span style="color:var(--emerald);">+ ${fmtQty(s.inn)}</span>
+                <span style="color:var(--red);">− ${fmtQty(s.out)}</span>
+              </div>
+              <div style="font-size:20px;font-weight:900;margin-top:4px;">${fmtQty(s.final)} <span style="font-size:11px;font-weight:600;color:var(--text-muted);">${escapeHtml(item.unit || '')} (seuil : ${fmtQty(item.minQty ?? 2)})</span></div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+              <button type="button" class="btn btn-danger btn-sm" onclick="openMovementModal('${item.id}','out')">− Sortie</button>
+              <button type="button" class="btn btn-save btn-sm" onclick="openMovementModal('${item.id}','in')">+ Entrée</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="openStockModal('${item.id}')">Modifier</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="deleteStockInstant('${item.id}')">Supprimer</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStockMovements() {
+      const box = document.getElementById('stock-movements');
+      if (!box) return;
+      const pid = getPeriodId();
+      const list = state.movements.filter(m => m.period === pid).slice(0, 30);
+      if (list.length === 0) {
+        box.innerHTML = '<div class="empty-desc" style="margin:0;">Aucun mouvement sur cette période.</div>';
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div class="card-white" style="margin-bottom:6px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="font-size:12px;">
+            <strong style="color:${m.type === 'in' ? 'var(--emerald)' : 'var(--red)'};">${m.type === 'in' ? '+' : '−'}${fmtQty(m.qty)} ${escapeHtml(m.unit || '')}</strong>
+            ${escapeHtml(m.ref)} — ${escapeHtml(m.name)}
+            <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(fmtDateFr(m.date))}${m.tech ? ' • ' + escapeHtml(m.tech) : ''}${m.note ? ' • ' + escapeHtml(m.note) : ''}</div>
+          </div>
+          <button type="button" class="btn btn-light btn-sm" onclick="deleteMovement('${m.id}')">✕</button>
+        </div>`).join('');
+    }
+
+    function renderStockClosures() {
+      const box = document.getElementById('stock-closures');
+      if (!box) return;
+      if (state.closures.length === 0) {
+        box.innerHTML = '<div class="empty-desc" style="margin:0;">Aucune clôture pour l\'instant. Le 1er du mois, utilisez « Clôturer le mois ».</div>';
+        return;
+      }
+      box.innerHTML = state.closures.map(c => `
+        <div class="card-white" style="margin-bottom:6px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:12px;">
+            <strong>Période du ${escapeHtml(fmtDateFr(c.periodStart))}</strong> → clôturée le ${escapeHtml(fmtDateFr(c.closedAt))}
+            <div style="font-size:11px;color:var(--text-muted);">${c.lines.length} article(s) • ${c.lines.filter(l => round2(l.counted - l.final) !== 0).length} écart(s)</div>
+          </div>
+          <button type="button" class="btn btn-save btn-sm" onclick="downloadStockPdf('${c.id}')">📄 PDF</button>
+        </div>`).join('');
+    }
+
+
+    // =========================================================================
+    // 8b. PARTAGE WHATSAPP (message prêt à envoyer, gratuit)
+    // =========================================================================
+    function openWhatsApp(text) {
+      const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function stockAlertLine(r) {
+      return `• ${r.ref} ${r.name} : *${fmtQty(r.final)} ${r.unit || ''}* (seuil ${fmtQty(r.min)})${r.status === 'Rupture' ? ' — RUPTURE' : ''}`;
+    }
+
+    async function shareLowStockWhatsApp() {
+      const alerts = buildStockRows().filter(r => r.status !== 'OK');
+      if (alerts.length === 0) { showToast('Aucun article en stock bas'); return; }
+      const link = await buildStockLink();
+      const msg = `*⚠️ Stock bas — ${fmtDateFr(localIso())}*\n\n` +
+        alerts.map(stockAlertLine).join('\n') +
+        `\n\nÉtat du stock :\n${link.url}`;
+      openWhatsApp(msg);
+    }
+
+    function shareInterventionWhatsApp(id) {
+      const i = state.interventions.find(x => x.id === id);
+      if (!i) return;
+      const lines = [
+        `*🛠️ Intervention ${i.code}* — ${fmtDateFr(i.date)}`,
+        `Statut : ${i.status} • Priorité : ${i.priority || 'Normale'}`,
+        `Métier : ${i.trade}`
+      ];
+      if (i.machineLabel) lines.push(`Équipement : ${i.machineLabel}`);
+      if (i.zone) lines.push(`Zone : ${i.zone}`);
+      if (i.technician) lines.push(`Technicien : ${i.technician}`);
+      lines.push('', i.description);
+      if (i.parts) lines.push('', `Pièces : ${i.parts}`);
+      openWhatsApp(lines.join('\n'));
+    }
+
+    function shareBreakdownWhatsApp(machineId) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const lines = [
+        `*🚨 ${m.status === 'Opérationnel' ? 'Point équipement' : m.status} — ${m.code}*`,
+        `${m.name}`,
+        `${m.trade} • Zone : ${m.zone}`,
+        `Dernière intervention : ${getLastInterventionDateForMachine(m)}`
+      ];
+      if (m.notes) lines.push(`Notes : ${m.notes}`);
+      lines.push('', `Fiche et historique :\n${buildDirectorUrlForMachine(m)}`);
+      openWhatsApp(lines.join('\n'));
+    }
+
+    function shareHandoverWhatsApp() {
+      const today = localIso();
+      const pending = state.interventions.filter(i => i.status === 'En cours' || i.status === 'Planifiée');
+      const done = state.interventions.filter(i => i.status === 'Terminée' && i.date === today);
+      const down = state.machines.filter(m => m.status === 'En panne' || m.status === 'En maintenance' || m.status === 'Hors service');
+      const alerts = buildStockRows().filter(r => r.status !== 'OK');
+      const intLine = i => `• ${i.code}${i.machineLabel ? ' — ' + i.machineLabel : ''} : ${i.description.slice(0, 80)}${i.description.length > 80 ? '…' : ''}`;
+      const parts = [`*📋 Passation d'équipe — ${fmtDateFr(today)}*`];
+      parts.push('', `*Terminées aujourd'hui (${done.length})*`, done.length ? done.map(intLine).join('\n') : '• Rien');
+      parts.push('', `*À poursuivre (${pending.length})*`, pending.length ? pending.map(i => `${intLine(i)} [${i.status}]`).join('\n') : '• Rien');
+      parts.push('', `*Équipements à surveiller (${down.length})*`, down.length ? down.map(m => `• ${m.code} ${m.name} — ${m.status}`).join('\n') : '• Rien');
+      parts.push('', `*Stock bas (${alerts.length})*`, alerts.length ? alerts.slice(0, 10).map(stockAlertLine).join('\n') + (alerts.length > 10 ? `\n• … et ${alerts.length - 10} autre(s)` : '') : '• Rien');
+      openWhatsApp(parts.join('\n'));
+    }
+
+    const TEAM_MEMBERS = [
+      { name: 'Ziyed', role: 'Responsable maintenance' },
+      { name: 'Omar', role: "Chef d'équipe" },
+      { name: 'Mohamed', role: 'Électricien' },
+      { name: 'Haytham', role: 'Polyvalent' },
+      { name: 'Ahmed', role: 'Sonorisation' }
+    ];
+
+    function fillTeamDatalist() {
+      const dl = document.getElementById('team-list');
+      if (dl) dl.innerHTML = TEAM_MEMBERS.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.role)}</option>`).join('');
+    }
+
+    // =========================================================================
+    // 8c. PASSATION D'ÉQUIPE (postes 7h-15h, 10h-18h, 15h-23h, 18h-02h)
+    // =========================================================================
+    const HO_SHIFTS = ['07h–15h', '10h–18h', '15h–23h', '18h–02h'];
+    const HO_STATUS = ['À faire', 'En cours', 'Attente pièce', 'Bloqué', 'Terminé'];
+    const HO_PRIO = ['Urgente', 'Normale', 'Basse'];
+    const HO_DOMAINS = ['Électricité', 'Plomberie', 'CVC & Froid', 'Incendie & Sécurité', 'Bâtiment & Divers', 'Nettoyage', 'Sonorisation & soirées'];
+    const HO_DOMAIN_EMOJI = { 'Électricité': '⚡', 'Plomberie': '🚰', 'CVC & Froid': '🌡️', 'Incendie & Sécurité': '🧯', 'Bâtiment & Divers': '🧱', 'Nettoyage': '🧹', 'Sonorisation & soirées': '🎤' };
+    const HO_SONO = ['Console / mixage', 'Micros (piles, fréquences)', 'Enceintes & retours', 'Amplis', 'Câbles & prises', 'Éclairage scène', 'Alimentation / disjoncteurs'];
+    let hoDraft = [];
+
+    function hoDomLabel(d) { return d === 'CVC & Froid' ? 'Chauffage / CVC & Froid' : d; }
+    function hoDomainOf(it) { return HO_DOMAINS.includes(it.domain) ? it.domain : 'Bâtiment & Divers'; }
+
+    function hoDefaultShifts() {
+      const h = new Date().getHours();
+      if (h < 12) return ['07h–15h', '15h–23h'];
+      if (h < 20) return ['10h–18h', '18h–02h'];
+      return ['18h–02h', '07h–15h'];
+    }
+
+    function hoSortItems(arr) {
+      const order = { 'Urgente': 0, 'Normale': 1, 'Basse': 2 };
+      return arr.slice().sort((a, b) =>
+        HO_DOMAINS.indexOf(hoDomainOf(a)) - HO_DOMAINS.indexOf(hoDomainOf(b)) ||
+        (order[a.prio] ?? 1) - (order[b.prio] ?? 1));
+    }
+
+    function hoBuildAutoItems(prevItems) {
+      const items = [];
+      const keys = new Set();
+      (prevItems || []).filter(it => it.status !== 'Terminé').forEach(it => {
+        if (it.key && it.key.startsWith('eq:')) {
+          const m = state.machines.find(x => 'eq:' + x.id === it.key);
+          if (m && m.status === 'Opérationnel') return;
+        }
+        if (it.key && it.key.startsWith('int:')) {
+          const i = state.interventions.find(x => 'int:' + x.id === it.key);
+          if (i && i.status === 'Terminée') return;
+        }
+        items.push({ ...it });
+        if (it.key) keys.add(it.key);
+      });
+      state.machines.filter(m => ['En panne', 'En maintenance', 'Hors service'].includes(m.status)).forEach(m => {
+        const key = 'eq:' + m.id;
+        if (keys.has(key)) return;
+        keys.add(key);
+        items.push({
+          text: `${m.code} ${m.name} (${m.zone}) — ${m.status}`,
+          domain: m.trade,
+          prio: m.status === 'En panne' ? 'Urgente' : 'Normale',
+          status: m.status === 'En maintenance' ? 'En cours' : 'À faire',
+          key
+        });
+      });
+      state.interventions.filter(i => i.status === 'En cours' || i.status === 'Planifiée').forEach(i => {
+        const key = 'int:' + i.id;
+        if (keys.has(key)) return;
+        keys.add(key);
+        items.push({
+          text: `${i.code}${i.machineLabel ? ' — ' + i.machineLabel : ''} : ${String(i.description || '').slice(0, 90)}`,
+          domain: i.trade,
+          prio: i.priority === 'Urgente' ? 'Urgente' : (i.priority === 'Basse' ? 'Basse' : 'Normale'),
+          status: i.status === 'En cours' ? 'En cours' : 'À faire',
+          key
+        });
+      });
+      return hoSortItems(items);
+    }
+
+    function hoOptions(arr, cur, labelFn) {
+      return arr.map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(labelFn ? labelFn(v) : v)}</option>`).join('');
+    }
+
+    function renderHandoverItems() {
+      const box = document.getElementById('ho-items');
+      if (!box) return;
+      if (hoDraft.length === 0) {
+        box.innerHTML = '<div class="empty-desc" style="margin:0 0 8px;">Aucun point en suspens. Ajoutez-en si besoin.</div>';
+        return;
+      }
+      box.innerHTML = hoDraft.map((it, i) => `
+        <div class="card-white" style="margin-bottom:8px;padding:10px;">
+          <input type="text" class="input" value="${escapeHtml(it.text)}" placeholder="Panne, travail en cours, consigne…" oninput="hoDraft[${i}].text=this.value" />
+          <select class="select" style="margin-top:6px;" onchange="hoDraft[${i}].domain=this.value">${hoOptions(HO_DOMAINS, hoDomainOf(it), hoDomLabel)}</select>
+          <div class="grid-2" style="margin-top:6px;">
+            <select class="select" onchange="hoDraft[${i}].prio=this.value">${hoOptions(HO_PRIO, it.prio)}</select>
+            <select class="select" onchange="hoDraft[${i}].status=this.value">${hoOptions(HO_STATUS, it.status)}</select>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;width:100%;" onclick="removeHandoverItem(${i})">Retirer</button>
+        </div>`).join('');
+    }
+
+    function addHandoverItem() {
+      hoDraft.push({ text: '', domain: 'Bâtiment & Divers', prio: 'Normale', status: 'À faire', key: '' });
+      renderHandoverItems();
+    }
+
+    function removeHandoverItem(i) {
+      hoDraft.splice(i, 1);
+      renderHandoverItems();
+    }
+
+    function renderHandoverDomains(h) {
+      const doms = (h && h.domains) || {};
+      const sono = (h && h.sono) || {};
+      const ev = (h && h.event) || {};
+      document.getElementById('ho-domains').innerHTML = HO_DOMAINS.map((d, k) => {
+        let extra = '';
+        if (d === 'Sonorisation & soirées') {
+          extra = `
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="ho-event-name">Événement</label>
+                <input type="text" id="ho-event-name" class="input" value="${escapeHtml(ev.name || '')}" placeholder="Ex: Mariage salle principale" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ho-event-time">Horaire</label>
+                <input type="text" id="ho-event-time" class="input" value="${escapeHtml(ev.time || '')}" placeholder="Ex: 20h–01h" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="ho-event-needs">Besoins sono / matériel</label>
+              <textarea id="ho-event-needs" class="textarea" placeholder="Micros, enceintes, DJ, éclairage…">${escapeHtml(ev.needs || '')}</textarea>
+            </div>
+            <div class="field-label">Contrôle sono</div>
+            ${HO_SONO.map((l, j) => `<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;"><input type="checkbox" id="ho-sono-${j}" ${sono[l] ? 'checked' : ''} /> ${escapeHtml(l)}</label>`).join('')}`;
+        }
+        const filled = String(doms[d] || '').trim() || (d === 'Sonorisation & soirées' && (ev.name || ev.needs));
+        return `
+          <details style="margin-bottom:8px;border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;"${filled ? ' open' : ''}>
+            <summary style="font-size:13px;font-weight:800;cursor:pointer;">${HO_DOMAIN_EMOJI[d] || ''} ${escapeHtml(hoDomLabel(d))}</summary>
+            <div style="margin-top:10px;">
+              <div class="field-group">
+                <label class="field-label" for="ho-dom-${k}">État, travaux faits, à surveiller</label>
+                <textarea id="ho-dom-${k}" class="textarea">${escapeHtml(doms[d] || '')}</textarea>
+              </div>
+              ${extra}
+            </div>
+          </details>`;
+      }).join('');
+    }
+
+    function openHandoverModal(editId = null) {
+      document.getElementById('form-handover').reset();
+      document.getElementById('ho-edit-id').value = editId || '';
+      const fromSel = document.getElementById('ho-from');
+      const toSel = document.getElementById('ho-to');
+      fromSel.innerHTML = hoOptions(HO_SHIFTS, '');
+      toSel.innerHTML = hoOptions(HO_SHIFTS, '');
+      const h = editId ? state.handovers.find(x => x.id === editId) : null;
+
+      if (h) {
+        document.getElementById('ho-modal-title').textContent = 'Modifier la passation';
+        document.getElementById('ho-date').value = h.date;
+        fromSel.value = h.from; toSel.value = h.to;
+        document.getElementById('ho-author').value = h.author || '';
+        document.getElementById('ho-receiver').value = h.receiver || '';
+        document.getElementById('ho-notes').value = h.notes || '';
+        document.getElementById('ho-safety').value = h.safety || '';
+        document.getElementById('ho-return').value = h.returnNotes || '';
+        hoDraft = (h.items || []).map(x => ({ ...x }));
+      } else {
+        document.getElementById('ho-modal-title').textContent = 'Nouvelle passation';
+        document.getElementById('ho-date').value = localIso();
+        const [f, t] = hoDefaultShifts();
+        fromSel.value = f; toSel.value = t;
+        const prev = state.handovers[0];
+        hoDraft = hoBuildAutoItems(prev ? prev.items : []);
+      }
+      renderHandoverItems();
+      renderHandoverDomains(h);
+      openModal('modal-handover');
+    }
+
+    function saveHandover(e) {
+      e.preventDefault();
+      const editId = document.getElementById('ho-edit-id').value;
+      const sono = {};
+      HO_SONO.forEach((l, j) => { const c = document.getElementById('ho-sono-' + j); sono[l] = !!(c && c.checked); });
+      const domains = {};
+      HO_DOMAINS.forEach((d, k) => {
+        const v = (document.getElementById('ho-dom-' + k).value || '').trim();
+        if (v) domains[d] = v;
+      });
+      const rec = {
+        date: document.getElementById('ho-date').value || localIso(),
+        from: document.getElementById('ho-from').value,
+        to: document.getElementById('ho-to').value,
+        author: document.getElementById('ho-author').value.trim(),
+        receiver: document.getElementById('ho-receiver').value.trim(),
+        items: hoSortItems(hoDraft.filter(it => String(it.text).trim()).map(it => ({ ...it, text: String(it.text).trim(), domain: hoDomainOf(it) }))),
+        domains,
+        event: {
+          name: document.getElementById('ho-event-name').value.trim(),
+          time: document.getElementById('ho-event-time').value.trim(),
+          needs: document.getElementById('ho-event-needs').value.trim()
+        },
+        sono,
+        notes: document.getElementById('ho-notes').value.trim(),
+        safety: document.getElementById('ho-safety').value.trim(),
+        returnNotes: document.getElementById('ho-return').value.trim()
+      };
+      if (editId) {
+        const idx = state.handovers.findIndex(x => x.id === editId);
+        if (idx !== -1) state.handovers[idx] = { ...state.handovers[idx], ...rec };
+      } else {
+        state.handovers.unshift({
+          id: 'ho-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          time: formatTimeHHMM(), ack: { by: '', at: '' }, ...rec
+        });
+      }
+      closeModal('modal-handover');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function deleteHandover(id) {
+      const idx = state.handovers.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const [removed] = state.handovers.splice(idx, 1);
+      persistAllData({ stampTime: true, showConfirmation: false });
+      showToast('Passation supprimée', () => {
+        state.handovers.splice(Math.min(idx, state.handovers.length), 0, removed);
+        persistAllData({ stampTime: true, showConfirmation: true });
+      });
+    }
+
+    function openAckModal(id) {
+      document.getElementById('ack-id').value = id;
+      document.getElementById('ack-name').value = '';
+      openModal('modal-ack');
+    }
+
+    function confirmAck(e) {
+      e.preventDefault();
+      const h = state.handovers.find(x => x.id === document.getElementById('ack-id').value);
+      if (!h) return;
+      h.ack = { by: document.getElementById('ack-name').value.trim(), at: `${fmtDateFr(localIso())} ${formatTimeHHMM()}` };
+      closeModal('modal-ack');
+      persistAllData({ stampTime: true, showConfirmation: true });
+    }
+
+    function hoPrioEmoji(p) { return p === 'Urgente' ? '🔴' : (p === 'Basse' ? '⚪' : '🟠'); }
+
+    function hoActiveDomains(h) {
+      const open = (h.items || []).filter(it => it.status !== 'Terminé');
+      const out = [];
+      HO_DOMAINS.forEach(d => {
+        const its = open.filter(it => hoDomainOf(it) === d);
+        const report = (h.domains && h.domains[d]) || '';
+        const isSono = d === 'Sonorisation & soirées';
+        const ev = h.event || {};
+        const sonoDone = isSono ? HO_SONO.filter(l => h.sono && h.sono[l]) : [];
+        if (its.length || report || (isSono && (ev.name || ev.needs || sonoDone.length))) {
+          out.push({ domain: d, items: its, report, ev: isSono ? ev : null, sonoDone });
+        }
+      });
+      return out;
+    }
+
+    function buildHandoverText(h) {
+      const open = (h.items || []).filter(it => it.status !== 'Terminé');
+      const p = [`*📋 Passation ${h.from} → ${h.to} — ${fmtDateFr(h.date)}*`, `Rédigée par : ${h.author}${h.receiver ? ' • Pour : ' + h.receiver : ''}`, `${open.length} point(s) en suspens`];
+      hoActiveDomains(h).forEach(g => {
+        p.push('', `*${HO_DOMAIN_EMOJI[g.domain] || ''} ${hoDomLabel(g.domain)}*`);
+        g.items.forEach(it => p.push(`${hoPrioEmoji(it.prio)} ${it.text} [${it.status}]`));
+        if (g.report) p.push(g.report);
+        if (g.ev && (g.ev.name || g.ev.needs)) {
+          p.push(`Soirée : ${g.ev.name || ''}${g.ev.time ? ' à ' + g.ev.time : ''}`.trim());
+          if (g.ev.needs) p.push(g.ev.needs);
+        }
+        if (g.sonoDone.length) p.push(`Contrôle sono OK : ${g.sonoDone.join(', ')}`);
+      });
+      if (open.length === 0 && hoActiveDomains(h).length === 0) p.push('', '• Rien à signaler');
+      if (h.notes) p.push('', '*Consignes*', h.notes);
+      if (h.safety) p.push('', '*⚠️ Sécurité*', h.safety);
+      if (h.returnNotes) p.push('', '*Retour du poste*', h.returnNotes);
+      return p.join('\n');
+    }
+
+    function shareHandoverRecordWhatsApp(id) {
+      const h = state.handovers.find(x => x.id === id);
+      if (h) openWhatsApp(buildHandoverText(h));
+    }
+
+    function buildHandoverPdfBytes(h) {
+      const PW = 595, PH = 842, ML = 40, MAXW = 515;
+      const pages = [];
+      let ops = [], y = 800;
+      const fmt = n => Number(n).toFixed(2);
+      const put = (x, yy, s, size, bold, gray) => ops.push(`${gray ? '0.35 g' : '0 g'} BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(x)} ${fmt(yy)} Td (${pdfEsc(s)}) Tj ET`);
+      const newPage = () => { pages.push(ops); ops = []; y = 800; };
+      const ensure = (need) => { if (y - need < 45) newPage(); };
+      const wrap = (s, size, maxw) => {
+        const lines = []; let cur = '';
+        String(s).split(/\s+/).filter(Boolean).forEach(w => {
+          const test = cur ? cur + ' ' + w : w;
+          if (pdfTextWidth(test, size) * 1.1 > maxw && cur) { lines.push(cur); cur = w; } else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      };
+      const para = (s, size, indent, bold) => {
+        String(s || '').split('\n').forEach(line => {
+          if (!line.trim()) { y -= 4; return; }
+          wrap(line, size, MAXW - indent).forEach(l => { ensure(size + 5); put(ML + indent, y, l, size, bold); y -= size + 4; });
+        });
+      };
+      const heading = (s) => {
+        ensure(34); y -= 8;
+        ops.push(`0.9 0.92 0.96 rg ${ML} ${fmt(y - 5)} ${MAXW} 17 re f`);
+        put(ML + 4, y, s, 10.5, true);
+        y -= 20;
+      };
+
+      put(ML, y, "Passation d'equipe", 18, true); y -= 20;
+      put(ML, y, `${fmtDateFr(h.date)} - Poste ${h.from} vers ${h.to}`, 10, true); y -= 14;
+      put(ML, y, `Redigee par : ${h.author}${h.receiver ? '   Pour : ' + h.receiver : ''}   (Gestion Maintenance)`, 9, false, true); y -= 10;
+
+      const open = (h.items || []).filter(it => it.status !== 'Terminé');
+      const done = (h.items || []).filter(it => it.status === 'Terminé');
+      const groups = hoActiveDomains(h);
+      if (groups.length === 0) { heading('Points en suspens (0)'); para('Rien a signaler.', 9.5, 4); }
+      groups.forEach(g => {
+        heading(`${hoDomLabel(g.domain)} (${g.items.length})`);
+        g.items.forEach(it => para(`- [${it.prio} | ${it.status}] ${it.text}`, 9.5, 4));
+        if (g.report) para(g.report, 9.5, 4);
+        if (g.ev && (g.ev.name || g.ev.needs)) {
+          para(`Soiree : ${g.ev.name || ''}${g.ev.time ? ' - ' + g.ev.time : ''}`, 9.5, 4, true);
+          if (g.ev.needs) para(g.ev.needs, 9.5, 4);
+        }
+        if (g.domain === 'Sonorisation & soirées') {
+          HO_SONO.forEach(l => para(`[${h.sono && h.sono[l] ? 'x' : ' '}] ${l}`, 9, 8));
+        }
+      });
+      if (done.length) { heading(`Termines (${done.length})`); done.forEach(it => para(`- ${it.text}`, 9.5, 4)); }
+      if (h.notes) { heading('Consignes'); para(h.notes, 9.5, 4); }
+      if (h.safety) { heading('Securite'); para(h.safety, 9.5, 4); }
+      if (h.returnNotes) { heading('Retour du poste'); para(h.returnNotes, 9.5, 4); }
+      heading('Prise en charge');
+      para(h.ack && h.ack.by ? `Pris en charge par ${h.ack.by} le ${h.ack.at}` : 'Pas encore pris en charge.', 9.5, 4);
+      pages.push(ops);
+
+      const n = pages.length;
+      const objs = ['<< /Type /Catalog /Pages 2 0 R >>'];
+      objs.push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] /Count ${n} >>`);
+      objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+      objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      pages.forEach((pageOps, i) => {
+        pageOps.push(`0.4 g BT /F1 8 Tf ${fmt(PW / 2 - 20)} 20 Td (Page ${i + 1} / ${n}) Tj ET`);
+        const stream = pageOps.join('\n');
+        objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+        objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+      });
+      return pdfAssemble(objs);
+    }
+
+    function downloadHandoverPdf(id) {
+      const h = state.handovers.find(x => x.id === id);
+      if (!h) return;
+      const blob = new Blob([buildHandoverPdfBytes(h)], { type: 'application/pdf' });
+      const name = `Passation_${h.date}_${String(h.from).replace(/[^0-9a-zA-Z]+/g, '-')}.pdf`;
+      saveFileToDevice(name, blob).then(ok => { if (ok) showToast(`PDF prêt : ${name}`); });
+    }
+
+    function renderHandovers() {
+      const box = document.getElementById('handover-list');
+      const openBox = document.getElementById('handover-open-box');
+      const cnt = document.getElementById('count-ho');
+      if (cnt) cnt.textContent = state.handovers.length;
+      if (!box || !openBox) return;
+
+      const last = state.handovers[0];
+      const open = last ? (last.items || []).filter(it => it.status !== 'Terminé') : [];
+      openBox.innerHTML = last
+        ? `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Dernière passation : ${escapeHtml(fmtDateFr(last.date))}, ${escapeHtml(last.from)} → ${escapeHtml(last.to)}</div>` +
+          (open.length ? open.map(it => `
+            <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:13px;">
+              <span class="badge ${it.prio === 'Urgente' ? 'b-err' : (it.prio === 'Basse' ? 'b-off' : 'b-warn')}">${escapeHtml(it.prio)}</span>
+              <span style="flex:1;">${escapeHtml(it.text)} <span class="badge b-trade">${escapeHtml(it.status)}</span></span>
+            </div>`).join('') : '<div class="empty-desc" style="margin:0;">Aucun point en suspens.</div>')
+        : '<div class="empty-desc" style="margin:0;">Aucune passation pour l\'instant. La première fiche se pré-remplit avec vos pannes et interventions en cours.</div>';
+
+      if (state.handovers.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = state.handovers.map(h => {
+        const openN = (h.items || []).filter(it => it.status !== 'Terminé').length;
+        const ack = h.ack && h.ack.by;
+        return `
+          <div class="card-white">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong>${escapeHtml(fmtDateFr(h.date))}</strong> • <span style="font-size:12px;">${escapeHtml(h.from)} → ${escapeHtml(h.to)}</span>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Par ${escapeHtml(h.author)}${h.receiver ? ' • Pour ' + escapeHtml(h.receiver) : ''} • ${escapeHtml(h.time || '')}</div>
+              </div>
+              <span class="badge ${ack ? 'b-ok' : 'b-warn'}">${ack ? 'Pris en charge' : 'En attente'}</span>
+            </div>
+            <div style="font-size:12px;margin-top:8px;">${openN} point(s) en suspens${h.event && h.event.name ? ' • 🎤 ' + escapeHtml(h.event.name) : ''}</div>
+            ${ack ? `<div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">Par ${escapeHtml(h.ack.by)} le ${escapeHtml(h.ack.at)}</div>` : ''}
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+              <button type="button" class="btn btn-save btn-sm" onclick="shareHandoverRecordWhatsApp('${h.id}')">📲 WhatsApp</button>
+              <button type="button" class="btn btn-navy btn-sm" onclick="downloadHandoverPdf('${h.id}')">📄 PDF</button>
+              ${ack ? '' : `<button type="button" class="btn btn-primary btn-sm" onclick="openAckModal('${h.id}')">✔ Prise en charge</button>`}
+              <button type="button" class="btn btn-light btn-sm" onclick="openHandoverModal('${h.id}')">Modifier</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteHandover('${h.id}')">Supprimer</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. ÉVÉNEMENTS DE SAUVEGARDE AUTOMATIQUE & INITIALISATION
+    // =========================================================================
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        persistAllData({ stampTime: false, showConfirmation: false });
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      persistAllData({ stampTime: false, showConfirmation: false });
+    });
+
+    window.addEventListener('beforeunload', () => {
+      persistAllData({ stampTime: false, showConfirmation: false });
+    });
+
+    window.addEventListener('hashchange', () => {
+      checkAndHandleDirectorHash();
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      buildDefaultHotelWindows();
+      fillTeamDatalist();
+      await loadPersistedStateOnStartup();
+      checkAndHandleDirectorHash();
+      if (window.gmCloudInit) window.gmCloudInit();
+    });
+  </script>
+  <script src="cloud.js?v=1"></script>
+</body>
+</html>
