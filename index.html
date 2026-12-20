@@ -777,6 +777,9 @@
         <button type="button" class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
           Stock (<span id="count-stk">0</span>)
         </button>
+        <button type="button" class="nav-tab" data-tab="purchases" onclick="switchSection('purchases')">
+          🛒 Achats (<span id="count-pur">0</span>)
+        </button>
         <button type="button" class="nav-tab" data-tab="storage" onclick="switchSection('storage')">
           Stockage &amp; Fond
         </button>
@@ -1027,6 +1030,371 @@
           </div>
         </div>
       </section>
+    <!-- ===================================================================
+           ONGLET ACHATS : DEMANDES D'ACHAT
+           =================================================================== -->
+      <section id="sec-purchases" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <h2 style="font-size:18px;font-weight:900;">🛒 Service achat</h2>
+              <p style="font-size:12px;color:var(--text-secondary);">Demandes d'achat : demandée, validée, commandée, reçue. À la réception, la quantité peut entrer directement dans le stock.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-primary" id="pur-new">+ Nouvelle demande</button>
+              <button type="button" class="btn btn-navy" id="pur-bulk">+ Plusieurs articles</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">
+            <button type="button" class="btn btn-navy btn-sm" id="pur-from-stock">📦 Depuis le stock bas</button>
+            <button type="button" class="btn btn-light btn-sm" id="pur-copy">📋 Copier la liste à acheter</button>
+            <select id="pur-filter" class="select" style="width:auto;">
+              <option value="open">À traiter</option>
+              <option value="all">Toutes</option>
+              <option value="Demandée">Demandées</option>
+              <option value="Validée">Validées</option>
+              <option value="Commandée">Commandées</option>
+              <option value="Reçue">Reçues</option>
+              <option value="Refusée">Refusées</option>
+            </select>
+          </div>
+        </div>
+        <div id="pur-list" class="grid-2"></div>
+        <div class="card" style="margin-top:16px;">
+          <h3 style="font-size:16px;font-weight:900;margin-bottom:4px;">📨 Rapport pour le responsable achat</h3>
+          <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Le rapport reprend toutes les demandes « Demandée » et « Validée », les urgentes en premier, y compris les articles qui ne sont pas en stock.</p>
+          <div class="grid-3">
+            <div class="field-group">
+              <label class="field-label" for="pr-name">Responsable achat</label>
+              <input type="text" id="pr-name" class="input" placeholder="Nom" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="pr-phone">WhatsApp</label>
+              <input type="tel" id="pr-phone" class="input" placeholder="Ex: 98 123 456" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="pr-email">E-mail</label>
+              <input type="email" id="pr-email" class="input" placeholder="achat@exemple.com" />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <button type="button" id="pr-plain" class="btn btn-navy">📝 Préparer le rapport</button>
+          </div>
+          <div id="pr-status" style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;"></div>
+          <textarea id="pr-text" class="textarea" style="min-height:200px;" placeholder="Le rapport apparaîtra ici. Tu peux le modifier avant de l'envoyer."></textarea>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+            <a id="pr-wa" class="btn btn-save" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">📲 Ouvrir WhatsApp</a>
+            <a id="pr-mail" class="btn btn-primary" href="#" style="display:none;">✉️ Ouvrir l'e-mail</a>
+            <button type="button" id="pr-copy" class="btn btn-light" style="display:none;">📋 Copier le texte</button>
+          </div>
+          <div id="pr-note" style="font-size:11px;color:var(--text-muted);margin-top:8px;"></div>
+        </div>
+      </section>
+      <script>
+        (function () {
+          function $(id) { return document.getElementById(id); }
+          function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+          function list() { if (!state.purchases) state.purchases = []; return state.purchases; }
+          function contact() { if (!state.purchaseContact) state.purchaseContact = { name: '', phone: '', email: '' }; return state.purchaseContact; }
+          function badgeClass(st) { return st === 'Reçue' ? 'b-ok' : (st === 'Refusée' ? 'b-off' : (st === 'Demandée' ? 'b-warn' : 'b-trade')); }
+          function isOpen(p) { return p.status === 'Demandée' || p.status === 'Validée' || p.status === 'Commandée'; }
+          function urgent(p) { return p.priority === 'Urgente'; }
+          function save(msg) { persistAllData({ stampTime: true, showConfirmation: false }); if (msg) showToast(msg); }
+          function setSt(p, st) { p.status = st; p.statusDate = localIso(); }
+          function newId(extra) { return 'pur-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + (extra || ''); }
+          function nextCode() {
+            var max = 0;
+            list().forEach(function (p) { var m = /(\d+)$/.exec(p.code || ''); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+            return 'DA-' + String(max + 1).padStart(3, '0');
+          }
+          function actBtn(act, id, label, cls) {
+            return '<button type="button" class="btn ' + cls + ' btn-sm" data-act="' + act + '" data-id="' + esc(id) + '">' + label + '</button>';
+          }
+          function receiveStock(p) {
+            if (p.stockId && !p.stockAdded && state.stock.some(function (x) { return x.id === p.stockId; })) {
+              var res = addStockMovement(p.stockId, 'in', Number(p.qty) || 0, { note: 'Achat ' + p.code, tech: p.requester || '' });
+              if (res.ok) { p.stockAdded = true; return ' — ajouté au stock'; }
+            }
+            return '';
+          }
+
+          function fillContact() {
+            var c = contact();
+            [['pr-name', 'name'], ['pr-phone', 'phone'], ['pr-email', 'email']].forEach(function (x) {
+              var el = $(x[0]);
+              if (el && document.activeElement !== el) el.value = c[x[1]] || '';
+            });
+          }
+
+          function render() {
+            var box = $('pur-list');
+            if (!box) return;
+            var cnt = $('count-pur');
+            if (cnt) cnt.textContent = String(list().filter(isOpen).length);
+            var f = $('pur-filter') ? $('pur-filter').value : 'open';
+            var items = list().slice().sort(function (a, b) {
+              return String(b.date || '').localeCompare(String(a.date || '')) || String(b.code || '').localeCompare(String(a.code || ''));
+            }).filter(function (p) { return f === 'all' ? true : (f === 'open' ? isOpen(p) : p.status === f); });
+            if (!items.length) {
+              box.innerHTML = '<div class="empty-box" style="grid-column:1/-1;"><div class="empty-title">Aucune demande</div><div class="empty-desc">Touche + Nouvelle demande pour commencer.</div></div>';
+              return;
+            }
+            box.innerHTML = items.map(function (p) {
+              var a = '';
+              if (p.status === 'Demandée') a += actBtn('validate', p.id, '✔ Valider', 'btn-save') + actBtn('refuse', p.id, '✖ Refuser', 'btn-danger');
+              if (p.status === 'Validée') a += actBtn('order', p.id, '🛒 Commandée', 'btn-primary');
+              if (p.status === 'Commandée') a += actBtn('receive', p.id, '📦 Reçue', 'btn-save');
+              a += actBtn('edit', p.id, 'Modifier', 'btn-light') + actBtn('delete', p.id, 'Supprimer', 'btn-danger');
+              return '<div class="card-white">' +
+                '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+                '<div><div style="font-size:11px;font-weight:800;color:var(--text-muted);">' + esc(p.code) + ' • ' + esc(fmtDateFr(p.date)) + '</div>' +
+                '<div style="font-size:15px;font-weight:900;">' + esc(p.item) + '</div></div>' +
+                '<span class="badge ' + badgeClass(p.status) + '">' + esc(p.status) + '</span></div>' +
+                '<div style="font-size:12px;color:var(--text-secondary);margin:6px 0 10px;">Quantité : <strong>' + esc(fmtQty(p.qty)) + ' ' + esc(p.unit || '') + '</strong>' +
+                (urgent(p) ? ' <span class="badge b-err">Urgente</span>' : '') +
+                (p.requester ? '<br>Demandeur : ' + esc(p.requester) : '') +
+                (p.reason ? '<br>Motif : ' + esc(p.reason) : '') +
+                (p.supplier ? '<br>Fournisseur : ' + esc(p.supplier) : '') +
+                (p.note ? '<br>Note : ' + esc(p.note) : '') +
+                (p.stockAdded ? '<br>✔ Ajouté au stock' : '') + '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + a + '</div></div>';
+            }).join('');
+            fillContact();
+          }
+          window.renderPurchases = render;
+
+          function openEdit(id, preset) {
+            $('form-purchase').reset();
+            $('pur-stock').innerHTML = '<option value="">-- Aucun --</option>' + sortedStockItems().map(function (it) {
+              return '<option value="' + esc(it.id) + '">' + esc(it.ref) + ' — ' + esc(it.name) + '</option>';
+            }).join('');
+            $('pur-edit-id').value = id || '';
+            var p = id ? list().filter(function (x) { return x.id === id; })[0] : null;
+            $('pur-modal-title').textContent = p ? 'Modifier ' + p.code : 'Nouvelle demande d’achat';
+            if (p) {
+              $('pur-item').value = p.item || '';
+              $('pur-qty').value = p.qty;
+              $('pur-unit').value = p.unit || '';
+              $('pur-priority').value = p.priority || 'Normale';
+              $('pur-requester').value = p.requester || '';
+              $('pur-stock').value = p.stockId || '';
+              $('pur-reason').value = p.reason || '';
+              $('pur-supplier').value = p.supplier || '';
+              $('pur-status').value = p.status || 'Demandée';
+              $('pur-note').value = p.note || '';
+            } else {
+              $('pur-status').value = 'Demandée';
+              $('pur-priority').value = 'Normale';
+              $('pur-qty').value = '1';
+            }
+            if (preset) $('pur-status').value = preset;
+            openModal('modal-purchase');
+          }
+
+          function onSubmit(e) {
+            e.preventDefault();
+            var id = $('pur-edit-id').value;
+            var qty = parseFloat($('pur-qty').value);
+            if (!(qty > 0)) { showToast('Quantité invalide'); return; }
+            var data = {
+              item: $('pur-item').value.trim(),
+              qty: round2(qty),
+              unit: $('pur-unit').value.trim(),
+              priority: $('pur-priority').value,
+              requester: $('pur-requester').value.trim(),
+              stockId: $('pur-stock').value,
+              reason: $('pur-reason').value.trim(),
+              supplier: $('pur-supplier').value.trim(),
+              status: $('pur-status').value,
+              note: $('pur-note').value.trim()
+            };
+            var p;
+            if (id) {
+              p = list().filter(function (x) { return x.id === id; })[0];
+              if (!p) return;
+              Object.assign(p, data);
+            } else {
+              p = Object.assign({ id: newId(), code: nextCode(), date: localIso() }, data);
+              list().unshift(p);
+            }
+            var extra = '';
+            if (p.status === 'Reçue') { extra = receiveStock(p); if (!p.receivedDate) p.receivedDate = localIso(); }
+            closeModal('modal-purchase');
+            save('Demande ' + p.code + ' enregistrée' + extra);
+          }
+
+          function del(p) {
+            var arr = list();
+            var idx = arr.indexOf(p);
+            if (idx < 0) return;
+            arr.splice(idx, 1);
+            save();
+            showToast('Demande ' + p.code + ' supprimée', function () {
+              list().splice(Math.min(idx, list().length), 0, p);
+              save('Demande restaurée');
+            });
+          }
+
+          function onAction(e) {
+            var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
+            if (!b) return;
+            var id = b.getAttribute('data-id'), act = b.getAttribute('data-act');
+            var p = list().filter(function (x) { return x.id === id; })[0];
+            if (!p) return;
+            if (act === 'edit') { openEdit(id); return; }
+            if (act === 'delete') { del(p); return; }
+            if (act === 'validate') { setSt(p, 'Validée'); save('Demande ' + p.code + ' validée'); }
+            else if (act === 'refuse') { setSt(p, 'Refusée'); save('Demande ' + p.code + ' refusée'); }
+            else if (act === 'order') {
+              if (!p.supplier) { openEdit(id, 'Commandée'); showToast('Indique le fournisseur puis enregistre'); return; }
+              setSt(p, 'Commandée'); save('Demande ' + p.code + ' commandée');
+            } else if (act === 'receive') {
+              var extra = receiveStock(p);
+              setSt(p, 'Reçue'); p.receivedDate = localIso();
+              save('Demande ' + p.code + ' reçue' + extra);
+            }
+          }
+
+          function fromStock() {
+            var made = 0;
+            sortedStockItems().forEach(function (it) {
+              if (stockStatusOf(it) === 'OK') return;
+              if (list().some(function (p) { return p.stockId === it.id && isOpen(p); })) return;
+              var minQ = Number(it.minQty == null ? 2 : it.minQty);
+              var cur = Number(it.qty) || 0;
+              list().unshift({
+                id: newId(made), code: nextCode(), date: localIso(), item: it.name,
+                qty: Math.max(Math.ceil(minQ * 2 - cur), 1), unit: it.unit || '',
+                priority: cur <= 0 ? 'Urgente' : 'Normale', requester: '', stockId: it.id,
+                reason: 'Stock bas (' + it.ref + ')', supplier: '', status: 'Demandée', note: ''
+              });
+              made++;
+            });
+            if (!made) { showToast('Aucune pièce en stock bas à demander'); return; }
+            save(made + ' demande(s) créée(s) depuis le stock bas : ajuste les quantités');
+          }
+
+          function copyToClipboard(txt, okMsg) {
+            try {
+              navigator.clipboard.writeText(txt).then(function () { showToast(okMsg); }, function () { showToast('Copie impossible'); });
+            } catch (err) { showToast('Copie impossible'); }
+          }
+
+          function toBuy() {
+            return list().filter(function (p) { return p.status === 'Demandée' || p.status === 'Validée'; }).sort(function (a, b) {
+              return (urgent(b) ? 1 : 0) - (urgent(a) ? 1 : 0) || String(a.date || '').localeCompare(String(b.date || ''));
+            });
+          }
+          function copyList() {
+            var rows = toBuy();
+            if (!rows.length) { showToast('Rien à acheter pour le moment'); return; }
+            copyToClipboard('À acheter :\n' + rows.map(function (p) {
+              return '• ' + p.item + ' — ' + fmtQty(p.qty) + ' ' + (p.unit || '') + (urgent(p) ? ' (URGENT)' : '');
+            }).join('\n'), 'Liste copiée');
+          }
+
+          // ---- rapport pour le responsable achat
+          function stockInfo(p) {
+            var it = p.stockId ? state.stock.filter(function (x) { return x.id === p.stockId; })[0] : null;
+            return it ? ' (stock actuel : ' + fmtQty(it.qty) + ' ' + (it.unit || '') + ')' : ' (article hors stock)';
+          }
+          function lineText(p, i) {
+            return (i + 1) + '. ' + p.item + ' — ' + fmtQty(p.qty) + ' ' + (p.unit || '') + (urgent(p) ? ' [URGENT]' : '') +
+              (p.reason ? ' — motif : ' + p.reason : '') + (p.requester ? ' — demandé par ' + p.requester : '') + stockInfo(p);
+          }
+          function plainReport() {
+            var rows = toBuy();
+            if (!rows.length) return '';
+            var c = contact();
+            var urg = rows.filter(urgent).length;
+            return 'Bonjour' + (c.name ? ' ' + c.name : '') + ',\n\nVoici les articles à acheter pour la maintenance de l’hôtel (' + fmtDateFr(localIso()) + ') :\n\n' +
+              rows.map(lineText).join('\n') + '\n\nTotal : ' + rows.length + ' article(s)' + (urg ? ', dont ' + urg + ' urgent(s)' : '') +
+              '.\nMerci de confirmer la commande et le délai de livraison.\n\nÉquipe maintenance';
+          }
+          function digits() {
+            var d = ($('pr-phone').value || '').replace(/\D/g, '');
+            if (d.indexOf('00') === 0) d = d.slice(2);
+            if (d.length === 8) d = '216' + d;
+            return d;
+          }
+          function updateLinks() {
+            var t = $('pr-text').value.trim();
+            var mail = $('pr-email').value.trim();
+            var has = !!t;
+            var wa = $('pr-wa'), ml = $('pr-mail');
+            wa.style.display = has ? 'inline-flex' : 'none';
+            ml.style.display = has ? 'inline-flex' : 'none';
+            $('pr-copy').style.display = has ? 'inline-flex' : 'none';
+            wa.href = 'https://wa.me/' + digits() + '?text=' + encodeURIComponent(t.slice(0, 3500));
+            ml.href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Demande d’achat maintenance — ' + fmtDateFr(localIso())) + '&body=' + encodeURIComponent(t);
+            $('pr-note').textContent = 'Les boutons ouvrent WhatsApp ou ton e-mail avec le texte prêt : c’est toi qui appuies sur Envoyer.' +
+              (mail ? ' E-mail du destinataire : ' + mail + '. Si l’e-mail ne s’ouvre pas, copie le texte.' : ' Ajoute l’e-mail du responsable pour préremplir le destinataire.');
+          }
+          function saveContact() {
+            var c = contact();
+            c.name = $('pr-name').value.trim();
+            c.phone = $('pr-phone').value.trim();
+            c.email = $('pr-email').value.trim();
+            persistAllData({ stampTime: false });
+            updateLinks();
+          }
+          function makeReport() {
+            var t = plainReport();
+            if (!t) { showToast('Aucun article à acheter'); return; }
+            $('pr-text').value = t;
+            $('pr-status').textContent = 'Rapport prêt : relis-le, puis choisis WhatsApp ou e-mail.';
+            updateLinks();
+          }
+
+          function bulkSubmit(e) {
+            e.preventDefault();
+            var lines = $('pb-lines').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+            if (!lines.length) return;
+            var made = 0;
+            lines.forEach(function (l) {
+              var parts = l.split(';').map(function (x) { return x.trim(); });
+              var name = parts[0];
+              if (!name) return;
+              var qty = parseFloat(String(parts[1] || '').replace(',', '.'));
+              if (!(qty > 0)) qty = 1;
+              var key = name.toLowerCase();
+              var it = state.stock.filter(function (x) { return String(x.ref).toLowerCase() === key || String(x.name).toLowerCase() === key; })[0];
+              list().unshift({
+                id: newId(made), code: nextCode(), date: localIso(), item: name, qty: round2(qty),
+                unit: parts[2] || (it ? (it.unit || '') : ''), priority: $('pb-priority').value,
+                requester: $('pb-requester').value.trim(), stockId: it ? it.id : '',
+                reason: $('pb-reason').value.trim(), supplier: '', status: 'Demandée', note: ''
+              });
+              made++;
+            });
+            closeModal('modal-purchase-bulk');
+            save(made + ' demande(s) ajoutée(s)');
+          }
+
+          document.addEventListener('DOMContentLoaded', function () {
+            $('pur-new').addEventListener('click', function () { openEdit(); });
+            $('pur-bulk').addEventListener('click', function () { $('form-purchase-bulk').reset(); openModal('modal-purchase-bulk'); });
+            $('pur-from-stock').addEventListener('click', fromStock);
+            $('pur-copy').addEventListener('click', copyList);
+            $('pur-filter').addEventListener('change', render);
+            $('pur-list').addEventListener('click', onAction);
+            $('form-purchase').addEventListener('submit', onSubmit);
+            $('form-purchase-bulk').addEventListener('submit', bulkSubmit);
+            $('pur-stock').addEventListener('change', function () {
+              var it = state.stock.filter(function (x) { return x.id === $('pur-stock').value; })[0];
+              if (!it) return;
+              if (!$('pur-item').value.trim()) $('pur-item').value = it.name;
+              if (!$('pur-unit').value.trim()) $('pur-unit').value = it.unit || '';
+            });
+            ['pr-name', 'pr-phone', 'pr-email'].forEach(function (id) { $(id).addEventListener('change', saveContact); });
+            $('pr-text').addEventListener('input', updateLinks);
+            $('pr-plain').addEventListener('click', makeReport);
+            $('pr-copy').addEventListener('click', function () { copyToClipboard($('pr-text').value, 'Texte copié'); });
+            render();
+            updateLinks();
+          });
+        })();
+      </script>
     </main>
   </div>
 
@@ -1508,6 +1876,116 @@
     </div>
   </div>
 
+  <!-- MODALE PLUSIEURS ARTICLES -->
+  <div id="modal-purchase-bulk" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pb-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="pb-modal-title" class="modal-title">Ajouter plusieurs articles</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-purchase-bulk')">✕</button>
+      </div>
+      <form id="form-purchase-bulk" class="modal-body">
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Une ligne par article : <strong>désignation ; quantité ; unité</strong>. La quantité et l'unité sont facultatives. Les articles peuvent être hors stock.</p>
+        <div class="field-group">
+          <textarea id="pb-lines" class="textarea" style="min-height:150px;" required placeholder="Relais 24V ; 4 ; pièce&#10;Câble 2,5 mm ; 50 ; m&#10;Joint robinet"></textarea>
+        </div>
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="pb-requester">Demandeur</label>
+            <input type="text" id="pb-requester" class="input" list="team-list" placeholder="Nom" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pb-priority">Priorité</label>
+            <select id="pb-priority" class="select">
+              <option value="Normale">Normale</option>
+              <option value="Urgente">Urgente</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pb-reason">Motif</label>
+            <input type="text" id="pb-reason" class="input" placeholder="Ex: travaux étage 2" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-purchase-bulk')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Ajouter les articles</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE DEMANDE D'ACHAT -->
+  <div id="modal-purchase" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pur-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="pur-modal-title" class="modal-title">Nouvelle demande d'achat</h3>
+        <button type="button" class="btn btn-light btn-sm" onclick="closeModal('modal-purchase')">✕</button>
+      </div>
+      <form id="form-purchase" class="modal-body">
+        <input type="hidden" id="pur-edit-id" />
+        <div class="field-group">
+          <label class="field-label" for="pur-stock">Article du stock (optionnel)</label>
+          <select id="pur-stock" class="select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="pur-item">Désignation *</label>
+          <input type="text" id="pur-item" class="input" required placeholder="Ex: Relais 24V" />
+        </div>
+        <div class="grid-3">
+          <div class="field-group">
+            <label class="field-label" for="pur-qty">Quantité *</label>
+            <input type="number" id="pur-qty" class="input" min="0.01" step="0.01" required value="1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pur-unit">Unité</label>
+            <input type="text" id="pur-unit" class="input" placeholder="pièce, m, L" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pur-priority">Priorité</label>
+            <select id="pur-priority" class="select">
+              <option value="Normale">Normale</option>
+              <option value="Urgente">Urgente</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="pur-requester">Demandeur</label>
+            <input type="text" id="pur-requester" class="input" list="team-list" placeholder="Nom" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pur-supplier">Fournisseur</label>
+            <input type="text" id="pur-supplier" class="input" placeholder="Nom du fournisseur" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="pur-reason">Motif / machine concernée</label>
+          <input type="text" id="pur-reason" class="input" placeholder="Ex: panne split chambre 12" />
+        </div>
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label" for="pur-status">Statut</label>
+            <select id="pur-status" class="select">
+              <option value="Demandée">Demandée</option>
+              <option value="Validée">Validée</option>
+              <option value="Commandée">Commandée</option>
+              <option value="Reçue">Reçue</option>
+              <option value="Refusée">Refusée</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pur-note">Note</label>
+            <input type="text" id="pur-note" class="input" placeholder="Délai, prix annoncé…" />
+          </div>
+        </div>
+        <p style="font-size:11px;color:var(--text-muted);">Si un article du stock est choisi, le statut Reçue ajoute la quantité au stock.</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-purchase')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <datalist id="team-list"></datalist>
 
   <!-- Conteneur Toast + Bouton Annuler (6s) -->
@@ -1531,6 +2009,8 @@
         movements: [],
         closures: [],
         handovers: [],
+        purchases: [],
+        purchaseContact: { name: '', phone: '', email: '' },
         settings: {
           stockPeriodStart: '',
           wallpaperDataUrl: '',
@@ -1642,6 +2122,8 @@
         movements: Array.isArray(rawObj.movements) ? rawObj.movements : [],
         closures: Array.isArray(rawObj.closures) ? rawObj.closures : [],
         handovers: Array.isArray(rawObj.handovers) ? rawObj.handovers : [],
+        purchases: Array.isArray(rawObj.purchases) ? rawObj.purchases : [],
+        purchaseContact: (rawObj.purchaseContact && typeof rawObj.purchaseContact === 'object') ? { name: String(rawObj.purchaseContact.name || ''), phone: String(rawObj.purchaseContact.phone || ''), email: String(rawObj.purchaseContact.email || '') } : { name: '', phone: '', email: '' },
         settings: {
           stockPeriodStart: (rawObj.settings && typeof rawObj.settings.stockPeriodStart === 'string') ? rawObj.settings.stockPeriodStart : '',
           wallpaperDataUrl: (rawObj.settings && typeof rawObj.settings.wallpaperDataUrl === 'string') ? rawObj.settings.wallpaperDataUrl : '',
@@ -3341,6 +3823,17 @@
       const appShell = document.getElementById('app-shell');
       const mobileBar = document.querySelector('.mobile-quickbar');
 
+      if (hash === '#stock=live') {
+        showStandalone('Stock disponible', 'STOCK PIÈCES & FOURNITURES', '<div class="empty-desc">Chargement…</div>');
+        if (window.gmLoadLive) window.gmLoadLive('stock');
+        return true;
+      }
+      if (hash.startsWith('#m=')) {
+        showStandalone('Équipement', 'HISTORIQUE MACHINE', '<div class="empty-desc">Chargement…</div>');
+        if (window.gmLoadLive) window.gmLoadLive('machine', decodeURIComponent(hash.slice(3)));
+        return true;
+      }
+
       if (hash.startsWith('#stock=')) {
         showStandalone('Stock disponible', 'STOCK PIÈCES & FOURNITURES', '<div class="empty-desc">Chargement…</div>');
         decodeStockPayload(decodeURIComponent(hash.slice(7))).then(data => {
@@ -3396,6 +3889,7 @@
       renderInterventions();
       renderStock();
       renderHandovers();
+      if (window.renderPurchases) window.renderPurchases();
     }
 
     function renderDashboardRecent() {
@@ -4204,7 +4698,9 @@
       fillTeamDatalist();
       await loadPersistedStateOnStartup();
       checkAndHandleDirectorHash();
+      if (window.gmCloudInit) window.gmCloudInit();
     });
   </script>
+  <script src="cloud.js?v=1"></script>
 </body>
 </html>
