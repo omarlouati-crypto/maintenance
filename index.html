@@ -7,10 +7,24 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Gestion Maintenance" />
+  <meta name="apple-mobile-web-app-title" content="Service technique" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1838'/%3E%3Crect x='6' y='6' width='52' height='52' rx='12' fill='none' stroke='%23f59e0b' stroke-width='2.5'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='900' fill='%23fbbf24'%3EGM%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b1838'/%3E%3Crect x='14' y='14' width='152' height='152' rx='30' fill='none' stroke='%23f59e0b' stroke-width='5'/%3E%3Ctext x='90' y='108' text-anchor='middle' font-family='sans-serif' font-size='56' font-weight='900' fill='%23fbbf24'%3EGM%3C/text%3E%3C/svg%3E" />
-  <title>Gestion Maintenance — Suivi Technique &amp; QR Code</title>
+  <title>Service technique — Business Hotel Sfax</title>
+  <script>
+    (function () {
+      try {
+        if (new URLSearchParams(location.search).get('mode') === 'equipe') document.documentElement.classList.add('team');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Mode équipe : seules les interventions et la passation sont proposées */
+    .team [data-chef] { display: none !important; }
+    .team .btn-danger { display: none !important; }
+    .team-badge { display: none; font-size: 11px; font-weight: 800; background: var(--accent, #E8913A); color: #14213D; border-radius: 999px; padding: 2px 8px; }
+    .team .team-badge { display: inline-block; }
+  </style>
   <meta name="claude:search" content="Application de gestion de maintenance en français : parc d'équipements, fiches d'intervention, stock de pièces et étiquettes QR code imprimables ou en PDF. Interface sombre dorée pensée pour le téléphone, données gardées dans le navigateur." />
   <style>
     /* =====================================================================
@@ -740,9 +754,9 @@
         <div class="brand-block">
           <div class="brand-badge">GM</div>
           <div>
-            <div class="brand-title">Gestion Maintenance</div>
+            <div class="brand-title">Service technique</div>
             <div class="brand-sub">
-              <span>Multi-métiers • QR &amp; PDF</span>
+              <span>Business Hotel Sfax</span><span class="team-badge">Équipe</span>
               <span id="header-save-status" class="save-pill">● Sauvegarde prête</span>
             </div>
           </div>
@@ -752,10 +766,10 @@
           <button type="button" id="btn-top-save" class="btn btn-save btn-sm" onclick="manualSaveNow()">
             💾 Enregistrer
           </button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="switchSection('storage')">
+          <button type="button" data-chef class="btn btn-ghost btn-sm" onclick="switchSection('storage')">
             🖼️ Fond &amp; Stockage
           </button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openEquipmentModal()">
+          <button type="button" data-chef class="btn btn-primary btn-sm" onclick="openEquipmentModal()">
             + Équipement
           </button>
         </div>
@@ -765,7 +779,7 @@
         <button type="button" class="nav-tab active" data-tab="dashboard" onclick="switchSection('dashboard')">
           Tableau de bord
         </button>
-        <button type="button" class="nav-tab" data-tab="equipment" onclick="switchSection('equipment')">
+        <button type="button" data-chef class="nav-tab" data-tab="equipment" onclick="switchSection('equipment')">
           Équipements (<span id="count-eq">0</span>)
         </button>
         <button type="button" class="nav-tab" data-tab="interventions" onclick="switchSection('interventions')">
@@ -774,13 +788,13 @@
         <button type="button" class="nav-tab" data-tab="handover" onclick="switchSection('handover')">
           Passation (<span id="count-ho">0</span>)
         </button>
-        <button type="button" class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
+        <button type="button" data-chef class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
           Stock (<span id="count-stk">0</span>)
         </button>
-        <button type="button" class="nav-tab" data-tab="purchases" onclick="switchSection('purchases')">
+        <button type="button" data-chef class="nav-tab" data-tab="purchases" onclick="switchSection('purchases')">
           🛒 Achats (<span id="count-pur">0</span>)
         </button>
-        <button type="button" class="nav-tab" data-tab="storage" onclick="switchSection('storage')">
+        <button type="button" data-chef class="nav-tab" data-tab="storage" onclick="switchSection('storage')">
           Stockage &amp; Fond
         </button>
       </nav>
@@ -794,7 +808,7 @@
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
             <div>
-              <h2 style="font-size:18px;font-weight:900;">Accès rapides terrain</h2>
+              <h2 style="font-size:18px;font-weight:900;">Service technique — Business Hotel Sfax</h2>
               <p style="font-size:12px;color:var(--text-secondary);">
                 Électricité • Plomberie • CVC &amp; Froid • Incendie &amp; Sécurité • Bâtiment &amp; Divers
               </p>
@@ -805,16 +819,16 @@
           </div>
 
           <div class="grid-4">
-            <button type="button" class="btn btn-navy" onclick="openEquipmentModal()">
+            <button type="button" data-chef class="btn btn-navy" onclick="openEquipmentModal()">
               + Nouvel équipement
             </button>
             <button type="button" class="btn btn-primary" onclick="openInterventionModal()">
               + Nouvelle intervention
             </button>
-            <button type="button" class="btn btn-light" onclick="openStockModal()">
+            <button type="button" data-chef class="btn btn-light" onclick="openStockModal()">
               + Article stock
             </button>
-            <button type="button" class="btn btn-light" onclick="switchSection('storage')">
+            <button type="button" data-chef class="btn btn-light" onclick="switchSection('storage')">
               💾 Sauvegarde &amp; Fond
             </button>
             <button type="button" class="btn btn-save" onclick="switchSection('handover')">
@@ -824,7 +838,7 @@
         </div>
 
         <div class="grid-4" style="margin-bottom:16px;">
-          <div class="card-white">
+          <div class="card-white" data-chef>
             <div class="kpi-lbl">Équipements</div>
             <div id="kpi-eq" class="kpi-val">0</div>
           </div>
@@ -832,7 +846,7 @@
             <div class="kpi-lbl">Interventions</div>
             <div id="kpi-int" class="kpi-val">0</div>
           </div>
-          <div class="card-white">
+          <div class="card-white" data-chef>
             <div class="kpi-lbl">Articles en stock</div>
             <div id="kpi-stk" class="kpi-val">0</div>
           </div>
@@ -2373,6 +2387,7 @@
     // 4. NAVIGATION, MODALES & TOASTS AVEC BOUTON ANNULER (6 SECONDES)
     // =========================================================================
     function switchSection(secName) {
+      if (document.documentElement.classList.contains('team') && ['dashboard', 'interventions', 'handover'].indexOf(secName) < 0) secName = 'dashboard';
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === secName);
       });
