@@ -1416,7 +1416,7 @@
        BARRE RAPIDE MOBILE FIXE AVEC BOUTON CENTRAL "+"
        ===================================================================== -->
   <div class="mobile-quickbar" aria-label="Accès rapide mobile">
-    <button type="button" class="mq-btn" onclick="switchSection('equipment')">
+    <button type="button" data-chef class="mq-btn" onclick="switchSection('equipment')">
       <span>🏗️</span>
       <span>Parc</span>
     </button>
@@ -1424,10 +1424,10 @@
       <span>🛠️</span>
       <span>Travaux</span>
     </button>
-    <button type="button" class="mq-plus" title="Nouvel équipement" onclick="openEquipmentModal()">
+    <button type="button" class="mq-plus" title="Nouveau" onclick="document.documentElement.classList.contains('team') ? openInterventionModal() : openEquipmentModal()">
       +
     </button>
-    <button type="button" class="mq-btn" onclick="switchSection('stock')">
+    <button type="button" data-chef class="mq-btn" onclick="switchSection('stock')">
       <span>📦</span>
       <span>Stock</span>
     </button>
