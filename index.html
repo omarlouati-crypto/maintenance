@@ -2154,7 +2154,9 @@
       return `${hh}:${mm}`;
     }
 
+    let stateLoaded = false;
     function persistAllData(options = {}) {
+      if (!stateLoaded) return false;
       const now = new Date();
       const hhmm = formatTimeHHMM(now);
       if (options.stampTime !== false) {
@@ -2232,6 +2234,7 @@
         }
       }
 
+      stateLoaded = true;
       applyWallpaperSettings();
       const dirInput = document.getElementById('director-base-url-input');
       if (dirInput) dirInput.value = state.settings.directorBaseUrl || '';
@@ -2536,6 +2539,14 @@
       });
     }
 
+    function nextInterventionCode() {
+      const max = state.interventions.reduce((m, i) => {
+        const n = /(\d+)$/.exec(i.code || '');
+        return n ? Math.max(m, parseInt(n[1], 10)) : m;
+      }, 0);
+      return `INT-${String(max + 1).padStart(3, '0')}`;
+    }
+
     function openInterventionModal(editId = null, preselectedMachineId = '') {
       document.getElementById('form-intervention').reset();
       document.getElementById('int-edit-id').value = editId || '';
@@ -2566,7 +2577,7 @@
         }
       } else {
         document.getElementById('int-modal-title').textContent = 'Nouvelle fiche d\'intervention';
-        document.getElementById('int-code').value = `INT-${String(state.interventions.length + 1).padStart(3, '0')}`;
+        document.getElementById('int-code').value = nextInterventionCode();
       }
       openModal('modal-intervention');
     }
@@ -3193,7 +3204,12 @@
       saveFileToDevice(name, blob).then(ok => { if (ok) showToast(`PDF prêt : ${name}`); });
     }
 
+    function isShared() { return !!(window.__gmCloud && window.__gmCloud.live); }
+
     function clearAllDataImmediate() {
+      if (!confirm(isShared()
+        ? 'ATTENTION : la synchronisation est active. Vider effacera les données sur TOUS les téléphones.\n\nExporte d\'abord une sauvegarde. Continuer ?'
+        : 'Effacer toutes les données de ce téléphone ?')) return;
       const snapshot = JSON.parse(JSON.stringify(state));
       state = createEmptyState();
       try {
@@ -3228,6 +3244,13 @@
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
+          if (!parsed || !['machines', 'interventions', 'stock', 'handovers', 'purchases'].some(k => Array.isArray(parsed[k]))) {
+            showToast('Ce fichier n\'est pas une sauvegarde de l\'application');
+            return;
+          }
+          const count = o => ['machines', 'interventions', 'stock', 'handovers', 'purchases'].reduce((n, k) => n + ((o[k] || []).length), 0);
+          if (!confirm(`Remplacer les ${count(state)} élément(s) actuels par les ${count(parsed)} du fichier ?` +
+            (isShared() ? '\n\nLa synchronisation est active : ce qui manque dans le fichier sera effacé sur TOUS les téléphones.' : ''))) return;
           state = normalizeLoadedState(parsed);
           applyWallpaperSettings();
           persistAllData({ stampTime: true, showConfirmation: true });
@@ -4291,6 +4314,7 @@
 
     function hoDefaultShifts() {
       const h = new Date().getHours();
+      if (h < 5) return ['18h–02h', '07h–15h'];
       if (h < 12) return ['07h–15h', '15h–23h'];
       if (h < 20) return ['10h–18h', '18h–02h'];
       return ['18h–02h', '07h–15h'];
@@ -4302,6 +4326,9 @@
         HO_DOMAINS.indexOf(hoDomainOf(a)) - HO_DOMAINS.indexOf(hoDomainOf(b)) ||
         (order[a.prio] ?? 1) - (order[b.prio] ?? 1));
     }
+
+    function hoCreatedAt(h) { return Number(String(h.id || '').split('-')[1]) || 0; }
+    function sortedHandovers() { return state.handovers.slice().sort((a, b) => hoCreatedAt(b) - hoCreatedAt(a)); }
 
     function hoBuildAutoItems(prevItems) {
       const items = [];
@@ -4439,10 +4466,11 @@
         hoDraft = (h.items || []).map(x => ({ ...x }));
       } else {
         document.getElementById('ho-modal-title').textContent = 'Nouvelle passation';
-        document.getElementById('ho-date').value = localIso();
+        // entre minuit et 5h, la passation concerne encore la soirée de la veille
+        document.getElementById('ho-date').value = localIso(new Date(Date.now() - 5 * 3600 * 1000));
         const [f, t] = hoDefaultShifts();
         fromSel.value = f; toSel.value = t;
-        const prev = state.handovers[0];
+        const prev = sortedHandovers()[0];
         hoDraft = hoBuildAutoItems(prev ? prev.items : []);
       }
       renderHandoverItems();
@@ -4647,7 +4675,7 @@
       if (cnt) cnt.textContent = state.handovers.length;
       if (!box || !openBox) return;
 
-      const last = state.handovers[0];
+      const last = sortedHandovers()[0];
       const open = last ? (last.items || []).filter(it => it.status !== 'Terminé') : [];
       openBox.innerHTML = last
         ? `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Dernière passation : ${escapeHtml(fmtDateFr(last.date))}, ${escapeHtml(last.from)} → ${escapeHtml(last.to)}</div>` +
@@ -4662,7 +4690,7 @@
         box.innerHTML = '';
         return;
       }
-      box.innerHTML = state.handovers.map(h => {
+      box.innerHTML = sortedHandovers().map(h => {
         const openN = (h.items || []).filter(it => it.status !== 'Terminé').length;
         const ack = h.ack && h.ack.by;
         return `
@@ -4716,6 +4744,6 @@
       if (window.gmCloudInit) window.gmCloudInit();
     });
   </script>
-  <script src="cloud.js?v=1"></script>
+  <script src="cloud.js?v=2"></script>
 </body>
 </html>

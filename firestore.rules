@@ -1,0 +1,25 @@
+// Règles de sécurité à coller dans la console Firebase :
+// Firestore Database > Règles > Publier.
+// Ce fichier seul ne change rien en ligne.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function equipe() {
+      return request.auth != null
+        && request.auth.token.email == 'equipe@maintenance-hotel.app';
+    }
+    // Données complètes : équipe connectée uniquement
+    match /shared/{doc} {
+      allow read, write: if equipe();
+    }
+    // QR stock et QR machines : lecture d'une fiche précise sans connexion
+    match /public/stock {
+      allow get: if true;
+      allow write: if equipe();
+    }
+    match /pub_machines/{id} {
+      allow get: if true;
+      allow write: if equipe();
+    }
+  }
+}
