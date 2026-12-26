@@ -22,6 +22,7 @@
     /* Mode équipe : interventions, passation et stock en lecture seule */
     .team [data-chef] { display: none !important; }
     .team .btn-danger { display: none !important; }
+    .name-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .team-badge { display: none; font-size: 11px; font-weight: 800; background: var(--accent, #E8913A); color: #14213D; border-radius: 999px; padding: 2px 8px; }
     .team .team-badge { display: inline-block; }
   </style>
@@ -4286,16 +4287,31 @@
     }
 
     const TEAM_MEMBERS = [
-      { name: 'Ziyed', role: 'Responsable maintenance' },
-      { name: 'Omar', role: "Chef d'équipe" },
-      { name: 'Mohamed', role: 'Électricien' },
-      { name: 'Haytham', role: 'Polyvalent' },
-      { name: 'Ahmed', role: 'Sonorisation' }
+      { name: 'Ziyed Hdiji', role: 'Responsable maintenance' },
+      { name: 'Omar Louati', role: "Chef d'équipe" },
+      { name: 'Ahmed Achour', role: 'Agent maintenance' },
+      { name: 'Haytham Massoudi', role: 'Agent maintenance' },
+      { name: 'Mohamed Ismaël Frika', role: 'Agent maintenance' },
+      { name: 'Stagiaire', role: 'Stagiaire' }
     ];
 
     function fillTeamDatalist() {
-      const dl = document.getElementById('team-list');
-      if (dl) dl.innerHTML = TEAM_MEMBERS.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.role)}</option>`).join('');
+      // boutons à toucher sous chaque champ de nom (la saisie libre reste possible)
+      document.querySelectorAll('input[list="team-list"]').forEach(input => {
+        input.removeAttribute('list');
+        const box = document.createElement('div');
+        box.className = 'name-picks';
+        TEAM_MEMBERS.forEach(t => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-light btn-sm';
+          btn.textContent = t.name;
+          btn.title = t.role;
+          btn.addEventListener('click', () => { input.value = t.name; });
+          box.appendChild(btn);
+        });
+        input.insertAdjacentElement('afterend', box);
+      });
     }
 
     // =========================================================================
