@@ -395,6 +395,19 @@
     if (adoptPlans(plansBase(), remote)) schedule();
   }
 
+  // ---- réglage partagé (document shared/config) : lit la valeur, ou enregistre "def" si absente
+  window.__gmCloud.config = async function (key, def) {
+    if (!S.user || !S.fb) return '';
+    var fs = S.fb.fs, ref = fs.doc(S.db, 'shared', 'config'), value = '';
+    await fs.runTransaction(S.db, async function (tx) {
+      var snap = await tx.get(ref);
+      var data = snap.exists() ? snap.data() : {};
+      value = data[key] || '';
+      if (!value && def) { value = def; var next = Object.assign({}, data); next[key] = def; tx.set(ref, next); }
+    });
+    return value;
+  };
+
   // ---- démarrage de la synchronisation une fois connecté
   async function startSync() {
     try {
@@ -426,6 +439,8 @@
       S.fb.auth.onAuthStateChanged(S.authI, function (u) {
         S.user = u;
         window.__gmCloud.signedIn = !!u;
+        // garder le canal de notification en mémoire dès la connexion
+        if (u) window.__gmCloud.config('ntfy').then(function (t) { if (t) localStorage.setItem('gm_ntfy_topic', t); }).catch(function () {});
         if (u) { hideLogin(); startSync(); }
         else {
           stopSync();
