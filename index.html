@@ -19,7 +19,7 @@
     })();
   </script>
   <style>
-    /* Mode équipe : seules les interventions et la passation sont proposées */
+    /* Mode équipe : interventions, passation et stock en lecture seule */
     .team [data-chef] { display: none !important; }
     .team .btn-danger { display: none !important; }
     .team-badge { display: none; font-size: 11px; font-weight: 800; background: var(--accent, #E8913A); color: #14213D; border-radius: 999px; padding: 2px 8px; }
@@ -788,7 +788,7 @@
         <button type="button" class="nav-tab" data-tab="handover" onclick="switchSection('handover')">
           Passation (<span id="count-ho">0</span>)
         </button>
-        <button type="button" data-chef class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
+        <button type="button" class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
           Stock (<span id="count-stk">0</span>)
         </button>
         <button type="button" data-chef class="nav-tab" data-tab="purchases" onclick="switchSection('purchases')">
@@ -932,7 +932,7 @@
         <div class="card" style="margin-bottom:16px;">
           <h2 style="font-size:18px;font-weight:900;">Stock pièces &amp; fournitures</h2>
           <p id="stock-period-info" style="font-size:12px;color:var(--text-secondary);margin:4px 0 12px;"></p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <div data-chef style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="openStockModal()">+ Nouvel article</button>
             <button type="button" class="btn btn-navy btn-sm" onclick="openMovementModal()">↔ Entrée / Sortie</button>
             <button type="button" class="btn btn-save btn-sm" onclick="downloadStockPdf()">📄 PDF État du stock</button>
@@ -949,12 +949,12 @@
 
         <div id="stock-list" class="grid-3" style="margin-bottom:16px;"></div>
 
-        <div class="card" style="margin-bottom:16px;">
+        <div data-chef class="card" style="margin-bottom:16px;">
           <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Mouvements de la période</h3>
           <div id="stock-movements"></div>
         </div>
 
-        <div class="card">
+        <div data-chef class="card">
           <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Clôtures précédentes</h3>
           <div id="stock-closures"></div>
         </div>
@@ -1427,7 +1427,7 @@
     <button type="button" class="mq-plus" title="Nouveau" onclick="document.documentElement.classList.contains('team') ? openInterventionModal() : openEquipmentModal()">
       +
     </button>
-    <button type="button" data-chef class="mq-btn" onclick="switchSection('stock')">
+    <button type="button" class="mq-btn" onclick="switchSection('stock')">
       <span>📦</span>
       <span>Stock</span>
     </button>
@@ -2390,7 +2390,7 @@
     // 4. NAVIGATION, MODALES & TOASTS AVEC BOUTON ANNULER (6 SECONDES)
     // =========================================================================
     function switchSection(secName) {
-      if (document.documentElement.classList.contains('team') && ['dashboard', 'interventions', 'handover'].indexOf(secName) < 0) secName = 'dashboard';
+      if (document.documentElement.classList.contains('team') && ['dashboard', 'interventions', 'handover', 'stock'].indexOf(secName) < 0) secName = 'dashboard';
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === secName);
       });
@@ -4132,7 +4132,7 @@
           <div class="empty-box" style="grid-column:1/-1;">
             <div class="empty-title">Aucun article en stock</div>
             <div class="empty-desc">Ajoutez vos pièces détachées et fournitures pour suivre initial, entrées, sorties et final.</div>
-            <button type="button" class="btn btn-primary" onclick="openStockModal()">+ Nouvel article</button>
+            <button type="button" data-chef class="btn btn-primary" onclick="openStockModal()">+ Nouvel article</button>
           </div>
         `;
         return;
@@ -4163,7 +4163,7 @@
               <div style="font-size:20px;font-weight:900;margin-top:4px;">${fmtQty(s.final)} <span style="font-size:11px;font-weight:600;color:var(--text-muted);">${escapeHtml(item.unit || '')} (seuil : ${fmtQty(item.minQty ?? 2)})</span></div>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+            <div data-chef style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
               <button type="button" class="btn btn-danger btn-sm" onclick="openMovementModal('${item.id}','out')">− Sortie</button>
               <button type="button" class="btn btn-save btn-sm" onclick="openMovementModal('${item.id}','in')">+ Entrée</button>
               <button type="button" class="btn btn-light btn-sm" onclick="openStockModal('${item.id}')">Modifier</button>
