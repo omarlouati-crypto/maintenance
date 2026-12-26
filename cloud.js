@@ -299,6 +299,7 @@
     clearTimeout(S.timer);
     S.timer = setTimeout(function () {
       if (force || !S.base || canon(cloudView(state)) !== canon(S.base)) push();
+      if (force || canon(state.plans || []) !== canon(plansBase())) pushPlans();
     }, force ? 50 : 1500);
   }
 
@@ -358,6 +359,42 @@
     }
   }
 
+  // ---- plan préventif : document séparé, pour qu'un téléphone resté sur une
+  // ancienne version ne puisse pas l'effacer
+  function isTeam() { return document.documentElement.classList.contains('team'); }
+  function plansBase() { try { return JSON.parse(localStorage.getItem('gm_plans_base')) || []; } catch (e) { return []; } }
+  function clone(v) { return JSON.parse(JSON.stringify(v || [])); }
+  function adoptPlans(base, remote) {
+    var cur = clone(state.plans);
+    var target = mergeList(base, cur, remote);
+    try { localStorage.setItem('gm_plans_base', JSON.stringify(remote)); } catch (e) {}
+    if (canon(target) !== canon(cur)) {
+      state.plans = target;
+      S.applying = true;
+      try { persistAllData({ stampTime: false, showConfirmation: false }); } finally { S.applying = false; }
+    }
+    return canon(target) !== canon(remote);
+  }
+  async function pushPlans() {
+    if (!S.user || !S.fb || isTeam()) return;
+    var fs = S.fb.fs, ref = fs.doc(S.db, 'shared', 'plans'), base = plansBase(), local = clone(state.plans), merged = local;
+    try {
+      await fs.runTransaction(S.db, async function (tx) {
+        var snap = await tx.get(ref);
+        var remote = snap.exists() ? JSON.parse(snap.data().data) : null;
+        merged = remote ? mergeList(base, local, remote) : local;
+        if (canon(merged) !== canon(remote || [])) tx.set(ref, { data: JSON.stringify(merged), updatedAt: fs.serverTimestamp() });
+      });
+      adoptPlans(local, merged);
+    } catch (e) { errPill(e); }
+  }
+  function onPlans(snap) {
+    if (!snap.exists()) return;
+    var remote;
+    try { remote = JSON.parse(snap.data().data); } catch (e) { return; }
+    if (adoptPlans(plansBase(), remote)) schedule();
+  }
+
   // ---- démarrage de la synchronisation une fois connecté
   async function startSync() {
     try {
@@ -367,10 +404,16 @@
       if (S.unsub) { S.unsub(); S.unsub = null; }
       var fs = S.fb.fs;
       S.unsub = fs.onSnapshot(fs.doc(S.db, 'shared', 'state'), onRemote, errPill);
+      if (!isTeam()) {
+        await pushPlans();
+        if (S.unsubPlans) S.unsubPlans();
+        S.unsubPlans = fs.onSnapshot(fs.doc(S.db, 'shared', 'plans'), onPlans, errPill);
+      }
     } catch (e) { errPill(e); }
   }
   function stopSync() {
     if (S.unsub) { S.unsub(); S.unsub = null; }
+    if (S.unsubPlans) { S.unsubPlans(); S.unsubPlans = null; }
     clearTimeout(S.timer);
   }
 

@@ -792,6 +792,9 @@
         <button type="button" class="nav-tab" data-tab="stock" onclick="switchSection('stock')">
           Stock (<span id="count-stk">0</span>)
         </button>
+        <button type="button" data-chef class="nav-tab" data-tab="plan" onclick="switchSection('plan')">
+          📅 Préventif (<span id="count-plan">0</span>)
+        </button>
         <button type="button" data-chef class="nav-tab" data-tab="purchases" onclick="switchSection('purchases')">
           🛒 Achats (<span id="count-pur">0</span>)
         </button>
@@ -1048,6 +1051,19 @@
     <!-- ===================================================================
            ONGLET ACHATS : DEMANDES D'ACHAT
            =================================================================== -->
+      <section id="sec-plan" class="section-view">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="font-size:18px;font-weight:900;">Plan d'action préventif</h2>
+          <p id="plan-summary" style="font-size:12px;color:var(--text-secondary);margin:4px 0 12px;"></p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="plan-new">+ Nouvel entretien</button>
+            <button type="button" class="btn btn-save btn-sm" id="plan-pdf">📄 PDF du plan</button>
+            <button type="button" class="btn btn-light btn-sm" id="plan-models">Ajouter des modèles</button>
+          </div>
+        </div>
+        <div id="plan-list" class="grid-2"></div>
+      </section>
+
       <section id="sec-purchases" class="section-view">
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
@@ -2025,6 +2041,7 @@
         closures: [],
         handovers: [],
         purchases: [],
+        plans: [],
         purchaseContact: { name: '', phone: '', email: '' },
         settings: {
           stockPeriodStart: '',
@@ -2138,6 +2155,7 @@
         closures: Array.isArray(rawObj.closures) ? rawObj.closures : [],
         handovers: Array.isArray(rawObj.handovers) ? rawObj.handovers : [],
         purchases: Array.isArray(rawObj.purchases) ? rawObj.purchases : [],
+        plans: Array.isArray(rawObj.plans) ? rawObj.plans : [],
         purchaseContact: (rawObj.purchaseContact && typeof rawObj.purchaseContact === 'object') ? { name: String(rawObj.purchaseContact.name || ''), phone: String(rawObj.purchaseContact.phone || ''), email: String(rawObj.purchaseContact.email || '') } : { name: '', phone: '', email: '' },
         settings: {
           stockPeriodStart: (rawObj.settings && typeof rawObj.settings.stockPeriodStart === 'string') ? rawObj.settings.stockPeriodStart : '',
@@ -3252,6 +3270,8 @@
           const count = o => ['machines', 'interventions', 'stock', 'handovers', 'purchases'].reduce((n, k) => n + ((o[k] || []).length), 0);
           if (!confirm(`Remplacer les ${count(state)} élément(s) actuels par les ${count(parsed)} du fichier ?` +
             (isShared() ? '\n\nLa synchronisation est active : ce qui manque dans le fichier sera effacé sur TOUS les téléphones.' : ''))) return;
+          // une ancienne sauvegarde sans plan préventif ne doit pas l'effacer
+          if (!Array.isArray(parsed.plans)) parsed.plans = state.plans || [];
           state = normalizeLoadedState(parsed);
           applyWallpaperSettings();
           persistAllData({ stampTime: true, showConfirmation: true });
@@ -3929,6 +3949,7 @@
       renderStock();
       renderHandovers();
       if (window.renderPurchases) window.renderPurchases();
+      if (window.renderPlan) window.renderPlan();
     }
 
     function renderDashboardRecent() {
@@ -4760,7 +4781,8 @@
       if (window.gmCloudInit) window.gmCloudInit();
     });
   </script>
-  <script src="cloud.js?v=3"></script>
-  <script src="assistant.js?v=2"></script>
+  <script src="cloud.js?v=4"></script>
+  <script src="assistant.js?v=3"></script>
+  <script src="plan.js?v=1"></script>
 </body>
 </html>

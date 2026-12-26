@@ -53,6 +53,9 @@
         .map(function (i) { return { code: i.code, date: i.date, metier: i.trade, priorite: i.priority, etat: i.status, zone: i.zone, description: cut(i.description) }; }),
       stock_bas_ou_rupture: buildStockRows().filter(function (r) { return r.status !== 'OK'; })
         .map(function (r) { return { ref: r.ref, article: r.name, quantite: r.final, seuil: r.min, unite: r.unit }; }),
+      entretiens_preventifs_proches: (state.plans || []).filter(function (p) { return p.next; })
+        .sort(function (a, b) { return a.next.localeCompare(b.next); }).slice(0, 15)
+        .map(function (p) { return { action: p.title, echeance: p.next, frequence: p.freq }; }),
       points_derniere_passation: last ? (last.items || []).filter(function (i) { return i.status !== 'Terminé'; })
         .map(function (i) { return { texte: cut(i.text), priorite: i.prio, etat: i.status }; }) : []
     }));
