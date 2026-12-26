@@ -4,7 +4,7 @@
  * Seul le téléphone qui enregistre envoie la notification. */
 (function () {
   'use strict';
-  var SERVER = 'https://ntfy.sh';
+  var RELAY = 'https://relais-ntfy.omar-bhs.workers.dev';
   var team = document.documentElement.classList.contains('team');
   function $(id) { return document.getElementById(id); }
   function cached() { try { return localStorage.getItem('gm_ntfy_topic') || ''; } catch (e) { return ''; } }
@@ -30,21 +30,19 @@
   async function send(title, message, priority, tag) {
     var topic = await getTopic();
     if (!topic) return false;
-    // deux façons d'envoyer (documentation ntfy) : JSON à la racine, puis adresse du canal
-    var tries = [
-      [SERVER, JSON.stringify({ topic: topic, title: title, message: message, priority: priority || 3, tags: [tag || 'wrench'] })],
-      [SERVER + '/' + encodeURIComponent(topic) + '?' + new URLSearchParams({ title: title, priority: String(priority || 3), tags: tag || 'wrench' }), message]
-    ];
+    // ntfy.sh refuse les envois venant d'un site web : on passe par notre relais (relais-worker.js)
     var errors = [];
-    for (var k = 0; k < tries.length; k++) {
-      try {
-        var r = await fetch(tries[k][0], { method: 'POST', body: tries[k][1] });
+    try {
+      var c = window.__gmCloud;
+      var token = c && c.idToken ? await c.idToken() : '';
+      if (!token) errors.push('connecte-toi avec le code équipe.');
+      else {
+        var r = await fetch(RELAY, { method: 'POST', body: JSON.stringify({ token: token, topic: topic, title: title, message: message, priority: priority || 3, tag: tag || 'wrench' }) });
         if (r.ok) return true;
-        errors.push('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120));
-        if (r.status === 429) break;
-      } catch (e) {
-        errors.push(String(e && e.message || e));
+        errors.push('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 150));
       }
+    } catch (e) {
+      errors.push(String(e && e.message || e));
     }
     lastError = errors.join(' | ');
     console.warn('[notif]', lastError);

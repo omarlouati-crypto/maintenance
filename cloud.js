@@ -395,6 +395,9 @@
     if (adoptPlans(plansBase(), remote)) schedule();
   }
 
+  // preuve de connexion demandée par le relais de notification
+  window.__gmCloud.idToken = async function () { return S.user && S.user.getIdToken ? S.user.getIdToken() : ''; };
+
   // ---- réglage partagé (document shared/config) : lit la valeur, ou enregistre "def" si absente
   window.__gmCloud.config = async function (key, def) {
     if (!S.user || !S.fb) return '';
