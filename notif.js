@@ -25,18 +25,31 @@
     } catch (e) { console.warn('[notif]', e); return cached(); }
   }
 
+  var lastError = '';
+
   async function send(title, message, priority, tag) {
     var topic = await getTopic();
     if (!topic) return false;
-    try {
-      var r = await fetch(SERVER, { method: 'POST', body: JSON.stringify({ topic: topic, title: title, message: message, priority: priority || 3, tags: [tag || 'wrench'] }) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return true;
-    } catch (e) {
-      console.warn('[notif]', e);
-      showToast('Enregistré, mais la notification n\'est pas partie');
-      return false;
+    // deux façons d'envoyer (documentation ntfy) : JSON à la racine, puis adresse du canal
+    var tries = [
+      [SERVER, JSON.stringify({ topic: topic, title: title, message: message, priority: priority || 3, tags: [tag || 'wrench'] })],
+      [SERVER + '/' + encodeURIComponent(topic) + '?' + new URLSearchParams({ title: title, priority: String(priority || 3), tags: tag || 'wrench' }), message]
+    ];
+    var errors = [];
+    for (var k = 0; k < tries.length; k++) {
+      try {
+        var r = await fetch(tries[k][0], { method: 'POST', body: tries[k][1] });
+        if (r.ok) return true;
+        errors.push('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120));
+        if (r.status === 429) break;
+      } catch (e) {
+        errors.push(String(e && e.message || e));
+      }
     }
+    lastError = errors.join(' | ');
+    console.warn('[notif]', lastError);
+    showToast('La notification n\'est pas partie');
+    return false;
   }
 
   // ---- événements (les noms et les descriptions ne sont pas envoyés)
@@ -95,7 +108,7 @@
     $('nt-test').addEventListener('click', async function () {
       $('nt-msg').textContent = 'Envoi…';
       var ok = await send('Test', 'Les notifications de maintenance fonctionnent.', 3, 'white_check_mark');
-      $('nt-msg').textContent = ok ? 'Envoyé. Regarde ton téléphone.' : 'Échec : vérifie la connexion et le code équipe.';
+      $('nt-msg').textContent = ok ? 'Envoyé. Regarde ton téléphone.' : 'Échec : ' + (lastError || 'aucun canal, connecte-toi avec le code équipe.');
     });
     var host = $('sec-dashboard');
     if (host) {
