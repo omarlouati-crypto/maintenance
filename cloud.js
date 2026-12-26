@@ -382,6 +382,7 @@
       await loadSdk();
       S.fb.auth.onAuthStateChanged(S.authI, function (u) {
         S.user = u;
+        window.__gmCloud.signedIn = !!u;
         if (u) { hideLogin(); startSync(); }
         else {
           stopSync();
