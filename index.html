@@ -738,7 +738,7 @@
           <span id="dir-view-badge" class="badge b-trade">ACCÈS DIRECTEUR GRATUIT — HISTORIQUE MACHINE</span>
           <h1 id="dir-view-title" style="font-size:20px;font-weight:900;margin-top:6px;">État &amp; Historique Équipement</h1>
         </div>
-        <button type="button" class="btn btn-light btn-sm" onclick="exitDirectorStandaloneView()">
+        <button type="button" class="btn btn-light btn-sm" id="dir-view-back" onclick="exitDirectorStandaloneView()">
           ← Retour à l'application
         </button>
       </div>
@@ -1074,6 +1074,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button type="button" class="btn btn-primary" id="pur-new">+ Nouvelle demande</button>
               <button type="button" class="btn btn-navy" id="pur-bulk">+ Plusieurs articles</button>
+              <button type="button" class="btn btn-save" id="pur-link" data-chef>🔗 Lien service achat</button>
             </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">
@@ -1088,6 +1089,14 @@
               <option value="Reçue">Reçues</option>
               <option value="Refusée">Refusées</option>
             </select>
+          </div>
+        </div>
+        <div class="card" id="pur-link-box" style="display:none;margin-top:12px;" data-chef>
+          <p style="font-size:12px;margin-bottom:8px;">Lien en lecture seule. Envoie-le uniquement au service achat.</p>
+          <input id="pur-link-url" class="input" readonly>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="pur-link-copy">📋 Copier</button>
+            <a class="btn btn-save btn-sm" id="pur-link-wa" target="_blank" rel="noopener noreferrer" href="#">📲 WhatsApp</a>
           </div>
         </div>
         <div id="pur-list" class="grid-2"></div>
@@ -1193,6 +1202,33 @@
             fillContact();
           }
           window.renderPurchases = render;
+
+          // ---- page en lecture seule du service achat
+          window.renderAchatViewerHtml = function (data) {
+            var rows = (data.p || []).slice().sort(function (a, b) { return b[5] - a[5] || String(a[1]).localeCompare(String(b[1])); });
+            if (!rows.length) return '<div class="empty-box"><div class="empty-desc" style="margin:0;">Aucun article à acheter pour le moment.</div></div>';
+            return '<button type="button" class="btn btn-light btn-sm" onclick="window.print()" style="margin-bottom:10px;">🖨️ Imprimer / PDF</button>' + rows.map(function (r) {
+              return '<div class="card-white" style="margin-bottom:8px;"><div style="font-size:11px;color:var(--text-muted);">' + esc(r[0]) + ' • ' + esc(fmtDateFr(r[1])) + '</div>' +
+                '<div style="font-size:15px;font-weight:900;">' + esc(r[2]) + '</div>' +
+                '<div style="font-size:13px;">Quantité : <strong>' + esc(fmtQty(r[3])) + ' ' + esc(r[4]) + '</strong></div>' +
+                '<div style="margin-top:4px;"><span class="badge ' + badgeClass(r[6]) + '">' + esc(r[6]) + '</span>' + (r[5] ? ' <span class="badge b-err">Urgente</span>' : '') + '</div>' +
+                (r[7] ? '<div style="font-size:12px;">Fournisseur : ' + esc(r[7]) + '</div>' : '') +
+                (r[8] ? '<div style="font-size:12px;">Motif : ' + esc(r[8]) + '</div>' : '') + '</div>';
+            }).join('');
+          };
+
+          async function showLink() {
+            var url = window.__gmCloud && window.__gmCloud.achatLink ? await window.__gmCloud.achatLink().catch(function () { return ''; }) : '';
+            if (!url) { showToast('Connecte-toi avec le code équipe, puis réessaie'); return; }
+            $('pur-link-url').value = url;
+            $('pur-link-wa').href = 'https://wa.me/?text=' + encodeURIComponent('Articles à acheter (maintenance) : ' + url);
+            $('pur-link-box').style.display = 'block';
+          }
+          document.addEventListener('click', function (e) {
+            var id = e.target && e.target.id;
+            if (id === 'pur-link') showLink();
+            if (id === 'pur-link-copy') copyToClipboard($('pur-link-url').value, 'Lien copié');
+          });
 
           function openEdit(id, preset) {
             $('form-purchase').reset();
@@ -3882,6 +3918,15 @@
       const appShell = document.getElementById('app-shell');
       const mobileBar = document.querySelector('.mobile-quickbar');
 
+      const back = document.getElementById('dir-view-back');
+      if (back) back.style.display = hash.startsWith('#achat=') ? 'none' : '';
+      if (hash.startsWith('#achat=')) {
+        showStandalone('Articles à acheter', 'SERVICE ACHAT — LECTURE SEULE', '<div class="empty-desc">Chargement…</div>');
+        const key = hash.slice(7);
+        if (/^[0-9a-f]{32}$/.test(key) && window.gmLoadLive) window.gmLoadLive('achat', key);
+        else document.getElementById('dir-view-content').innerHTML = '<div class="empty-box"><div class="empty-desc" style="margin:0;">Lien incomplet. Redemande le lien au service technique.</div></div>';
+        return true;
+      }
       if (hash === '#stock=live') {
         showStandalone('Stock disponible', 'STOCK PIÈCES & FOURNITURES', '<div class="empty-desc">Chargement…</div>');
         if (window.gmLoadLive) window.gmLoadLive('stock');
@@ -4781,7 +4826,7 @@
       if (window.gmCloudInit) window.gmCloudInit();
     });
   </script>
-  <script src="cloud.js?v=6"></script>
+  <script src="cloud.js?v=7"></script>
   <script src="assistant.js?v=3"></script>
   <script src="plan.js?v=1"></script>
   <script src="notif.js?v=3"></script>

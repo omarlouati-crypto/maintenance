@@ -131,7 +131,7 @@
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
-  function isViewerHash() { return /^#(stock=|m=|dir=|directeur=)/.test(window.location.hash || ''); }
+  function isViewerHash() { return /^#(stock=|achat=|m=|dir=|directeur=)/.test(window.location.hash || ''); }
 
   // ---- pastille de statut
   function pill(txt, warn) {
@@ -321,6 +321,18 @@
     pill('☁️ Synchronisé ' + hhmm(), false);
   }
 
+  function achatKey() {
+    var r = crypto.getRandomValues(new Uint8Array(16));
+    return window.__gmCloud.config('achat', Array.from(r, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''));
+  }
+  window.__gmCloud.achatLink = async function () {
+    if (!S.user) return '';
+    var key = await achatKey();
+    if (!key) return '';
+    await pushPublic();
+    return window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'achat.html#' + key;
+  };
+
   // ---- documents publics pour les QR en direct
   async function pushPublic() {
     var fs = S.fb.fs, db = S.db;
@@ -334,6 +346,16 @@
     if (S.pub.stock !== stockDoc) {
       await fs.setDoc(fs.doc(db, 'public', 'stock'), { data: stockDoc, updatedAt: fs.serverTimestamp() });
       S.pub.stock = stockDoc;
+    }
+    // page du service achat : document au nom impossible à deviner, sans noms ni notes internes
+    var key = await achatKey();
+    var achatDoc = JSON.stringify({
+      p: (state.purchases || []).filter(function (p) { return p.status === 'Demandée' || p.status === 'Validée' || p.status === 'Commandée'; })
+        .map(function (p) { return [p.code, p.date, cut(p.item, 80), p.qty, p.unit || '', p.priority === 'Urgente' ? 1 : 0, p.status, cut(p.supplier, 60), cut(p.reason, 120)]; })
+    });
+    if (key && S.pub.achat !== achatDoc) {
+      await fs.setDoc(fs.doc(db, 'pub_machines', 'achat-' + key), { data: achatDoc, updatedAt: fs.serverTimestamp() });
+      S.pub.achat = achatDoc;
     }
     var seen = {};
     for (var i = 0; i < state.machines.length; i++) {
@@ -465,13 +487,15 @@
     try {
       await loadSdk();
       var fs = S.fb.fs;
-      var ref = kind === 'stock' ? fs.doc(S.db, 'public', 'stock') : fs.doc(S.db, 'pub_machines', id);
+      var ref = kind === 'stock' ? fs.doc(S.db, 'public', 'stock') : fs.doc(S.db, 'pub_machines', (kind === 'achat' ? 'achat-' : '') + id);
       if (S.liveUnsub) S.liveUnsub();
       S.liveUnsub = fs.onSnapshot(ref, function (snap) {
         if (!snap.exists()) { fail('Données introuvables. Ouvre l\'application sur un téléphone connecté pour les synchroniser.'); return; }
         var data = JSON.parse(snap.data().data);
         var live = '<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">● Données en direct</div>';
-        if (kind === 'stock') {
+        if (kind === 'achat') {
+          box.innerHTML = live + window.renderAchatViewerHtml(data);
+        } else if (kind === 'stock') {
           box.innerHTML = live + renderStockViewerHtml(data);
         } else {
           document.getElementById('dir-view-title').textContent = (data.code || '') + ' — ' + (data.name || 'Équipement');
